@@ -1,3 +1,4 @@
+import { hereAs } from "@shared/deviceNames";
 import {
   formatDate,
   formatDateTime,
@@ -422,7 +423,7 @@ function SecretsPage() {
               {recoveryCannotConfirm ? (
                 <p data-secrets-recovery-cannot-confirm="">
                   {SECRETS_RECOVERY_WORDS.cannotConfirm(there)}{" "}
-                  {SECRETS_CREW_OFF_WORDS.wayOut(view.install)}
+                  {hereAs(SECRETS_CREW_OFF_WORDS.wayOut(view.install), there)}
                 </p>
               ) : (
                 <p>{SECRETS_RECOVERY_WORDS.needed(there)}</p>
@@ -500,10 +501,12 @@ function SecretsPage() {
           {crewOff && (
             <div className="fm-secrets-notice" data-secrets-crew-off="">
               <div className="fm-secrets-crew-off">
-                <p className="fm-secrets-crew-off-title">{SECRETS_CREW_OFF_WORDS.title}</p>
+                <p className="fm-secrets-crew-off-title">
+                  {hereAs(SECRETS_CREW_OFF_WORDS.title, there)}
+                </p>
                 <p>
-                  {SECRETS_CREW_OFF_WORDS.body}{" "}
-                  {SECRETS_CREW_OFF_WORDS.wayOut(view.install, view.desktop)}
+                  {hereAs(SECRETS_CREW_OFF_WORDS.body, there)}{" "}
+                  {hereAs(SECRETS_CREW_OFF_WORDS.wayOut(view.install, view.desktop), there)}
                 </p>
               </div>
             </div>
@@ -541,7 +544,7 @@ function SecretsPage() {
             {!problem && (
               <p className="fm-secrets-muted">
                 {crewOff
-                  ? SECRETS_CREW_OFF_WORDS.custody
+                  ? hereAs(SECRETS_CREW_OFF_WORDS.custody, there)
                   : there !== null
                     ? m.settingsSecretsCustodyThere({ mac: there })
                     : SECRETS_WORDS.custody(thisDesktop().mac)}
@@ -549,11 +552,14 @@ function SecretsPage() {
             )}
             {confirmsElsewhere && (
               <p className="fm-secrets-muted" data-secrets-confirm-elsewhere="">
-                {SECRETS_CREW_OFF_WORDS.elsewhere(
-                  formatList(
-                    view.devices.map((device) => device.label),
-                    "or",
+                {hereAs(
+                  SECRETS_CREW_OFF_WORDS.elsewhere(
+                    formatList(
+                      view.devices.map((device) => device.label),
+                      "or",
+                    ),
                   ),
+                  there,
                 )}
               </p>
             )}
@@ -578,7 +584,7 @@ function SecretsPage() {
                 data-secret-add=""
                 variant={editing ? "secondary" : "primary"}
                 off={!canWrite || editing !== null || crewOff}
-                note={crewOff && !setUpThere ? SECRETS_CREW_OFF_WORDS.note : entryNote}
+                note={crewOff && !setUpThere ? cannotConfirmNote(there) : entryNote}
                 onClick={(event) => beginEntry("new", event.currentTarget)}
               >
                 {SECRETS_WORDS.add}
@@ -587,7 +593,7 @@ function SecretsPage() {
                 variant="secondary"
                 data-secrets-move=""
                 off={!canWrite || crewOff}
-                note={!canWrite ? entryNote : crewOff ? SECRETS_CREW_OFF_WORDS.note : undefined}
+                note={!canWrite ? entryNote : crewOff ? cannotConfirmNote(there) : undefined}
                 onClick={() => startSecretsMove()}
               >
                 {m.settingsSecretsMove()}
@@ -1131,7 +1137,7 @@ function removalRefusal(view: SecretsView, there: string | null): string | undef
       : SECRETS_CREW_OFF_WORDS.note;
   if (view.signedRemovalsHere) return undefined;
   if (view.removalMac) return onlyThere(view.removalMac);
-  return (view.allows ?? "here") === "here" ? onlyThere(there) : SECRETS_CREW_OFF_WORDS.note;
+  return (view.allows ?? "here") === "here" ? onlyThere(there) : cannotConfirmNote(there);
 }
 
 /** Saved decisions in plain sentences. Removing one asks on its own row; nothing here edits a decision. */
