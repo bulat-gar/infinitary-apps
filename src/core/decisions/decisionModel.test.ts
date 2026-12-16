@@ -893,7 +893,7 @@ describe("the uses' switches", () => {
       consented: false,
     });
     expect(service.view().natives.find((native) => native.id === "gemini")?.name).toBe(
-      "Gemini Decision 1",
+      "Gemini Decision 2",
     );
   });
 

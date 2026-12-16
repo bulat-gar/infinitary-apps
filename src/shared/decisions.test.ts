@@ -49,11 +49,11 @@ describe("decision consent wording", () => {
     if (!gemini) throw new Error("the catalog has no gemini row");
     const [shared, choice, cost] = decisionConsent(gemini);
     expect(shared).toBe(
-      "Gemini Decision 1 (Google) answers Infinitary's decision questions, like your other models. Questions can include task details, your replies, nearby conversation and code. On a free-tier key, Google may use what is sent to improve its products, and people may read it.",
+      "Gemini Decision 2 (Google) answers Infinitary's decision questions, like your other models. Questions can include task details, your replies, nearby conversation and code. On a free-tier key, Google may use what is sent to improve its products, and people may read it.",
     );
-    expect(choice).toBe("Turn off any use in the Decisions list, or remove Gemini Decision 1.");
+    expect(choice).toBe("Turn off any use in the Decisions list, or remove Gemini Decision 2.");
     expect(cost).toBe(
-      "A free-tier key costs nothing and Google caps it. A billed key pays $0.10 per million input tokens. If Gemini Decision 1 cannot answer, your own models answer instead.",
+      "A free-tier key costs nothing and Google caps it. A billed key pays $0.10 per million input tokens. If Gemini Decision 2 cannot answer, your own models answer instead.",
     );
   });
 

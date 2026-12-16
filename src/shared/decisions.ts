@@ -191,11 +191,11 @@ export const DECISION_MODEL_CATALOG = [
   {
     id: "gemini",
     // i18n-exempt: a model's name
-    name: "Gemini Decision 1",
+    name: "Gemini Decision 2",
     // i18n-exempt: a maker's name
     vendor: "Google",
     endpoint: "https://generativelanguage.googleapis.com/v1beta/decisions",
-    model: "gemini-decision-1",
+    model: "gemini-decision-2",
     abstainBelow: 0.6,
     keysUrl: "https://aistudio.google.com/api-keys",
     /** The billed rate in dollars per million input tokens; a free-tier key is not charged. */
