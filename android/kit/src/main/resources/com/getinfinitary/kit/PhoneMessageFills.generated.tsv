@@ -1190,6 +1190,10 @@ commandBrowserControl
 commandBrowserControlWords		
 commandBrowserPage		
 commandBrowserPageWords		
+commandCallMute		
+commandCallMuteWords		
+commandCallToggle		
+commandCallToggleWords		
 commandCancel		
 commandCancelWords		
 commandCardsChoice1		
@@ -4251,12 +4255,10 @@ recordValidationResult
 recordValidationScenario		
 recordValidationSupplementary	action	
 recordWaitingDelivery	words	
-refuseACallIsOn		
 refuseACardCoversTheComputers		
 refuseACardCoversTheProjects		
 refuseARecordingIsRunning		
 refuseBrowserTabCannotBeFound		
-refuseCallFailed		
 refuseCardIsComingUp		
 refuseCloseTheOpenDialogFirst		
 refuseCommandSearchIsOpen		
@@ -4266,12 +4268,11 @@ refuseEveryProjectIsShown
 refuseFirstMateCannotControl		
 refuseFirstMateShownNow		
 refuseInfinitaryCouldNotConfirmHowThisCopy		
-refuseLiveVoiceUnavailable		
+refuseNoCallIsOn		
 refuseNoCardIsShown		
 refuseNoCardIsShownOrPutAside		
 refuseNoCardThreadIsReadAboveIts		
 refuseNoCardsAreOpen		
-refuseNoLiveVoiceModel		
 refuseNoMessageToRevert		
 refuseNoOtherCardIsNew		
 refuseNoPageToPointAt		
@@ -7060,6 +7061,13 @@ shellAmbientPlay
 shellAmbientQuiet		
 shellAmbientStop		
 shellAmbientStyleNamed	name	
+shellCallAgain		
+shellCallBusy		
+shellCallDropped		
+shellCallNotStarted		
+shellCallOpenSettings		
+shellCallTryAgain		
+shellCallUnavailable		
 shellCardFoldPanels		
 shellCardMateAnswering		
 shellCardNotesFirst		
@@ -7165,6 +7173,7 @@ shellPromptFirstTask
 shellPromptFirstTaskVoice	key	
 shellPromptFirstTaskVoiceShort	key	
 shellPromptMessageFirstMate		
+shellPromptOnCall		
 shellPromptReturnToMessage	key	
 shellPromptReturnToMessageShort	key	
 shellPromptReturnToMessageShortest	key	
@@ -7387,6 +7396,15 @@ terminalStepVersion	version
 trayOpen		
 trayQuit		
 uiButtonPending		
+uiCallConnecting		
+uiCallControls		
+uiCallEnd		
+uiCallMute		
+uiCallMuted		
+uiCallMutedKey	key	
+uiCallSpoken		
+uiCallStart		
+uiCallUnmute		
 uiCardFind		
 uiCardFindClose		
 uiCardFindCount	current,total	
