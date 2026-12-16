@@ -343,13 +343,16 @@ private fun ThreadScroller(session: PhoneSession, messages: List<JsonElement>, w
                 }
             }
         }
-        if (!follows) {
+        // Diagnostic only: the jump never leaves once pressed.
+        var jumped by remember { mutableStateOf(false) }
+        if (!follows || jumped) {
             val counted = unread > 0
             val words = PhoneCardWords.threadJump(unread).uppercase()
             Box(
                 Modifier.align(Alignment.BottomCenter).padding(bottom = PhoneTheme.space2).heightIn(min = 48.dp)
                     .clip(CircleShape).testTag("thread-jump")
                     .clickable(role = Role.Button) {
+                        jumped = true
                         val move = place.jump()
                         refresh()
                         scope.launch {
