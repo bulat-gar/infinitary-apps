@@ -1413,6 +1413,7 @@ internal fun CardPage(
                 .then(if (faceUp) Modifier.clearAndSetSemantics {} else Modifier)
                 .then(surface)
                 .onFocusChanged { focused.back.any = it.hasFocus },
+            card = card,
         ) {
             problem?.let {
                 Text(it, style = PhoneFonts.callout, color = palette.warning,
