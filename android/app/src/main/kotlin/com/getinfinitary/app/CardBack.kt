@@ -343,7 +343,10 @@ private fun ThreadScroller(session: PhoneSession, messages: List<JsonElement>, w
                 }
             }
         }
-        if (!follows) {
+        // Diagnostic only: the jump leaves 1.5 s after the thread follows again, as a slow frame would make it.
+        var jumpShown by remember { mutableStateOf(!follows) }
+        LaunchedEffect(follows) { if (follows) { kotlinx.coroutines.delay(1_500); jumpShown = false } else jumpShown = true }
+        if (jumpShown) {
             val counted = unread > 0
             val words = PhoneCardWords.threadJump(unread).uppercase()
             Box(
