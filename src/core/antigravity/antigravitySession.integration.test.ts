@@ -35,14 +35,15 @@ import { createAntigravitySessionFactory } from "./session";
  * find the installed program, talk to it, serve Infinitary's tools, keep
  * the transcript, and test against a scripted stand-in" - under the
  * captain's constraints: Infinitary names itself as itself, offers Gemini
- * models only, and never reads the program's sign-in. The stand-in
+ * and Claude models only, and never reads the program's sign-in. The stand-in
  * (`tests/helpers/agyStandIn.ts`) speaks the program's protocol over a
  * real child process; no Google sign-in or network service is used.
  */
 
 const STAND_IN = join(import.meta.dirname, "../../../tests/helpers/agyStandIn.ts");
 const GEMINI = { id: "gemini-3-pro", name: "Gemini 3 Pro" };
-const OTHER = { id: "claude-sonnet-4-5", name: "Claude Sonnet 4.5" };
+const OTHER = { id: "gpt-oss-120b", name: "GPT-OSS 120B" };
+const CLAUDE = { id: "claude-opus-5-5", name: "Claude Opus 5.5" };
 const ACCOUNT = { accountId: "antigravity", providerId: ANTIGRAVITY_PROVIDER_ID };
 
 const open: ModelSession[] = [];
@@ -499,9 +500,9 @@ describe("an Antigravity crewmate", () => {
   it("refuses a model that is not Gemini, and a program that offers none", async () => {
     await expect(
       setUp({ models: [OTHER, GEMINI], turns: [] }, { model: OTHER.id }).start(),
-    ).rejects.toThrow("Infinitary runs Antigravity on Gemini models only");
+    ).rejects.toThrow("Infinitary runs Antigravity on Gemini and Claude models only");
     await expect(setUp({ models: [OTHER], turns: [] }).start()).rejects.toThrow(
-      "Antigravity offers no Gemini model on this sign-in.",
+      "Antigravity offers no Gemini or Claude model on this sign-in.",
     );
   });
 
@@ -531,6 +532,59 @@ describe("an Antigravity crewmate", () => {
     });
   });
 
+  // Intent: the captain's ask on issue 982 - an Antigravity crewmate runs the
+  // Claude models the program offers, asked for by name.
+  it("runs a turn on a Claude model asked for by id, and lists it among the account's models", async () => {
+    const offers = new AntigravityOffers();
+    const run = setUp(
+      {
+        models: [GEMINI, CLAUDE, OTHER],
+        currentModel: GEMINI.id,
+        turns: [[{ say: "Done on Claude." }]],
+      },
+      { model: CLAUDE.id, offers },
+    );
+    const session = await run.start();
+    await session.prompt("Look at the footer.");
+
+    expect(run.log()).toContainEqual({
+      method: "session/set_config_option",
+      params: expect.objectContaining({ configId: "model", value: CLAUDE.id }),
+    });
+    expect(session.modelRef()).toEqual({ provider: "google-antigravity", id: CLAUDE.id });
+    expect(run.prompts()).toHaveLength(1);
+    expect(run.events.at(-1)).toEqual({ type: "turn_closed", text: "Done on Claude." });
+    expect(await offers.reader()(ACCOUNT)).toEqual({ status: "ok", models: [GEMINI, CLAUDE] });
+  });
+
+  it("stays on Gemini when no model is asked for, though the program offers Claude first", async () => {
+    const run = setUp({
+      models: [CLAUDE, GEMINI],
+      currentModel: CLAUDE.id,
+      turns: [[{ say: "Ready." }]],
+    });
+    const session = await run.start();
+    expect(session.modelRef()).toEqual({ provider: "google-antigravity", id: GEMINI.id });
+  });
+
+  it("keeps a turn running when the program moves it to Claude, and refuses a model it never runs", async () => {
+    const run = setUp({
+      models: [GEMINI, CLAUDE],
+      resume: true,
+      turns: [[{ moveModel: CLAUDE.id }, { say: "Still going." }]],
+    });
+    const session = await run.start();
+    await session.prompt("Go.");
+    expect(run.events.at(-1)).toEqual({ type: "turn_closed", text: "Still going." });
+    expect(session.modelRef()).toEqual({ provider: "google-antigravity", id: CLAUDE.id });
+
+    await expect(
+      setUp({ models: [GEMINI, CLAUDE, OTHER], turns: [] }, { model: OTHER.id }).start(),
+    ).rejects.toThrow(
+      `Infinitary runs Antigravity on Gemini and Claude models only, and ${OTHER.name} is not one of them.`,
+    );
+  });
+
   it("ends a turn at once when the program moves it off Gemini, and the next prompt chooses Gemini", async () => {
     // INF-7957's approved plan keeps Gemini-only work: no step of a turn runs
     // on another model while a move back is pending.
@@ -544,7 +598,7 @@ describe("an Antigravity crewmate", () => {
     expect(run.events).toContainEqual({
       type: "turn_failed",
       taskId: "task-1",
-      error: `Infinitary runs Antigravity on Gemini models only, and ${OTHER.name} is not one.`,
+      error: `Infinitary runs Antigravity on Gemini and Claude models only, and ${OTHER.name} is not one of them.`,
     });
     expect(run.events).not.toContainEqual({
       type: "model_served",
@@ -566,7 +620,7 @@ describe("an Antigravity crewmate", () => {
       turns: [[{ say: "Never." }]],
     });
     await expect(run.start()).rejects.toThrow(
-      `Infinitary runs Antigravity on Gemini models only, and ${OTHER.name} is not one.`,
+      `Infinitary runs Antigravity on Gemini and Claude models only, and ${OTHER.name} is not one of them.`,
     );
     expect(run.log()).toContainEqual({ ignoredModelSet: GEMINI.id });
     expect(run.prompts()).toEqual([]);
@@ -722,7 +776,7 @@ describe("an Antigravity crewmate", () => {
       turns: [[{ say: "Never." }]],
     });
     await expect(bare.start()).rejects.toThrow(
-      "Antigravity did not confirm the Gemini model, so Infinitary sent it no work.",
+      "Antigravity did not confirm the chosen model, so Infinitary sent it no work.",
     );
     expect(bare.prompts()).toEqual([]);
 
@@ -734,7 +788,7 @@ describe("an Antigravity crewmate", () => {
       turns: [[{ say: "Never." }]],
     });
     await expect(moved.start()).rejects.toThrow(
-      `Infinitary runs Antigravity on Gemini models only, and ${OTHER.name} is not one.`,
+      `Infinitary runs Antigravity on Gemini and Claude models only, and ${OTHER.name} is not one of them.`,
     );
     expect(moved.prompts()).toEqual([]);
   });
@@ -749,7 +803,7 @@ describe("an Antigravity crewmate", () => {
       turns: [[{ say: "Never." }]],
     });
     await expect(run.start()).rejects.toThrow(
-      `Infinitary runs Antigravity on Gemini models only, and ${OTHER.name} is not one.`,
+      `Infinitary runs Antigravity on Gemini and Claude models only, and ${OTHER.name} is not one of them.`,
     );
     expect(run.prompts()).toEqual([]);
   });
@@ -769,7 +823,7 @@ describe("an Antigravity crewmate", () => {
       { resume: { backend: "antigravity", sessionId: "standin-forgotten" } },
     );
     await expect(failedReopen.start()).rejects.toThrow(
-      "Antigravity did not confirm the Gemini model, so Infinitary sent it no work.",
+      "Antigravity did not confirm the chosen model, so Infinitary sent it no work.",
     );
     expect(failedReopen.log()).toContainEqual(
       expect.objectContaining({ method: "session/resume" }),
@@ -784,7 +838,7 @@ describe("an Antigravity crewmate", () => {
       turns: [[{ say: "Never." }]],
     });
     await expect(another.start()).rejects.toThrow(
-      "Antigravity did not confirm the Gemini model, so Infinitary sent it no work.",
+      "Antigravity did not confirm the chosen model, so Infinitary sent it no work.",
     );
     expect(another.prompts()).toEqual([]);
   });

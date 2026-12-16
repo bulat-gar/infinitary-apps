@@ -9,7 +9,7 @@ source:
   "#more-than-one-claude-subscription":
     "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
-    "477c93a7179ac950"
+    "1828d6fde5a1fc51"
   "#read-your-plans-allowance":
     "1ec09ec4907e7315"
   "#claude-code-access-through-a-hub":
@@ -122,7 +122,7 @@ Infinitary は Antigravity CLI を Google が配布するとおりに動かし�
 そのチップは **乗組員のみ** のサブスクリプションと並び、一等航海士は別のサブスクリプションで動きます。
 一等航海士が Antigravity のモデルを使っていた場合、Infinitary は次に起動したときにほかのサブスクリプションの中から自動で選んだモデルに移し、カードで新しいモデルを伝えます。ほかのサブスクリプションが接続されていなければ、最初の画面で接続を求めます。
 
-コンピューターに Google の Antigravity CLI（`agy`）がインストールされていると、**アカウントを追加** に **Antigravity** も表示され、乗組員が Google AI プランの Gemini モデルで作業できます。
+コンピューターに Google の Antigravity CLI（`agy`）がインストールされていると、**アカウントを追加** に **Antigravity** も表示され、乗組員が Google AI プランの Gemini モデルと Claude モデルで作業できます。
 Infinitary が実行するのは Antigravity CLI で、Google は Antigravity アプリや IDE とは別にインストールします。
 これがないと **Antigravity** のチップは **先に Antigravity CLI をインストールしてください** と表示されて灰色になり、横のリンク **Antigravity CLI をインストール** で [Google のインストールページ](https://antigravity.google/docs/getting-started/?tab=cli) が開きます。
 Antigravity アプリや IDE はあるのに Antigravity CLI がない Mac では、チップにポインターを置くとそのことが表示されます。
@@ -137,8 +137,9 @@ Antigravity CLI がまだサインインしていない場合は、**Google で�
 別の Google アカウントを使うには、そのコンピュータで Antigravity CLI をそのアカウントでサインインしてください。Infinitary はそれに従います。
 先にそのコンピュータの Antigravity の作業をすべて止めてください。動作中の Antigravity CLI が前のアカウントを書き戻すことがあります。
 1 台のコンピュータで複数の Antigravity アカウントをつないでいた場合、Infinitary はアクティブなアカウントを残してほかを削除し、保存していた Antigravity のサインインを削除して、カードでそのことを知らせます。
-Infinitary はサインインした直後、起動時、数時間ごと、設定の **インテリジェンス** を開いたときに、メッセージを送らずにプランで使える Gemini モデルを Antigravity に尋ねるため、Google がプランに追加したモデルは自動で表示されます。
+Infinitary はサインインした直後、起動時、数時間ごと、設定の **インテリジェンス** を開いたときに、メッセージを送らずにプランで使える Gemini モデルと Claude モデルを Antigravity に尋ねるため、Google がプランに追加したモデルは自動で表示されます。
 Antigravity の Orchestrator モデルは Antigravity 内でのみ動作するため、対象外です。
+プランが提供する Claude モデルは、レベルに入れるか作業用に選んだときだけ動き、新しいサインインだけで勝手に使われることはありません。
 利用枠は、クルーが使っている間は 5 分ごとに、また **インテリジェンス** を開いたときや **更新** を押したときに読み取られます。
 
 ## プランの利用枠を確認する {#read-your-plans-allowance}

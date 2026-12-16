@@ -197,9 +197,9 @@ describe("Antigravity's background offer check", () => {
     ["exiting", { exitAt: "session/new", turns: [] }, "stopped"],
     ["malformed", { malformedAt: "session/new", turns: [] }, "other"],
     [
-      "offering no Gemini model",
-      { models: [{ id: "claude-sonnet", name: "Claude Sonnet" }], turns: [] },
-      "no-gemini",
+      "offering no Gemini or Claude model",
+      { models: [{ id: "gpt-oss-120b", name: "GPT-OSS 120B" }], turns: [] },
+      "no-model",
     ],
   ] satisfies [string, AgyScenario, string][])(
     "keeps the offers and tier, records no sign-out and logs once when the program is %s",

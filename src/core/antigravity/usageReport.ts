@@ -5,9 +5,10 @@ import type { PushedWindow } from "../quota/pushedQuota";
  * (`agy -p /usage --output-format json`): one JSON document whose
  * `command.data.groups` each name a family of models and hold its limits
  * (`buckets`), each with a `window` ("weekly"), the `remaining_fraction`
- * of it and its `reset_time`. Only the Gemini group counts, since crewmates
- * run on Gemini models only; its weekly limit becomes the `seven_day` plan
- * window the rest of the app already reads (docs/quota.md). A limit of
+ * of it and its `reset_time`. Only the Gemini group counts: the Claude and GPT
+ * group is a separate allowance this reading does not draw; the Gemini
+ * weekly limit becomes the `seven_day` plan window the rest of the app
+ * already reads (docs/quota.md). A limit of
  * another length is left out, and a report with no Gemini limit, or one
  * whose groups or limits are not lists, reads as nothing, never as an empty
  * allowance, so the last reading stays.

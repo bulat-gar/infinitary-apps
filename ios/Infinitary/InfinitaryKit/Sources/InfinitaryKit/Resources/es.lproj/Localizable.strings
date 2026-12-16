@@ -18,13 +18,13 @@
 "accountsAntigravityMissing" = "Antigravity CLI (agy) no está instalado en %1$@. Instálalo para usar tu plan de Google AI aquí. La app y el IDE de Antigravity de Google no lo incluyen.";
 "accountsAntigravityMissingApp" = "La app o el IDE de Antigravity de Google está en %1$@, pero no Antigravity CLI (agy), que es lo que ejecuta Infinitary. Instálalo para usar tu plan de Google AI aquí.";
 "accountsAntigravityModelNotOffered" = "Antigravity no ofrece el modelo %1$@ con este inicio de sesión.";
-"accountsAntigravityModelUnconfirmed" = "Antigravity no confirmó el modelo Gemini, así que Infinitary no le envió trabajo.";
-"accountsAntigravityNoGemini" = "Antigravity no ofrece ningún modelo Gemini con este inicio de sesión.";
+"accountsAntigravityModelUnconfirmed" = "Antigravity no confirmó el modelo elegido, así que Infinitary no le envió trabajo.";
+"accountsAntigravityNoGemini" = "Antigravity no ofrece ningún modelo Gemini ni Claude con este inicio de sesión.";
 "accountsAntigravityNoModel" = "Antigravity no ofreció ningún modelo para elegir.";
 "accountsAntigravityNoOneShot" = "Antigravity solo ejecuta a los tripulantes, no al primer oficial ni las preguntas sueltas de la app.";
 "accountsAntigravityNoReader" = "Antigravity no puede ejecutar un tripulante que lee datos de fuera, porque sus herramientas no se pueden limitar a leer.";
 "accountsAntigravityNoTools" = "El Antigravity de %1$@ no puede acceder a las herramientas de Infinitary. Actualiza Antigravity y vuelve a iniciar la tarea.";
-"accountsAntigravityNotGemini" = "Infinitary usa Antigravity solo con modelos Gemini, y %1$@ no es uno de ellos.";
+"accountsAntigravityNotGemini" = "Infinitary usa Antigravity solo con modelos Gemini y Claude, y %1$@ no es uno de ellos.";
 "accountsAntigravityNotNow" = "Ahora no";
 "accountsAntigravityOrchestrator" = "%1$@ solo funciona dentro de Antigravity, así que Infinitary no puede ejecutarlo.";
 "accountsAntigravityRepositorySkillsOff" = "Tu organización desactivó las habilidades del proyecto, y Antigravity carga por sí mismo las habilidades de un proyecto, así que no inicia ningún tripulante en %1$@. Los modelos de Claude y los de los demás proveedores siguen funcionando.";
@@ -41,7 +41,7 @@
 "accountsAntigravityWarningAllowed" = "Las condiciones de Google permiten que otras apps ejecuten Antigravity sin modificarlo, por ejemplo como subagente, que es como lo usa Infinitary.";
 "accountsAntigravityWarningCrewOnly" = "En Antigravity solo trabajan los tripulantes, cada uno con una tarea completa, como permite la respuesta de Google en su gestor de incidencias. Tu primer oficial trabaja en otra suscripción.";
 "accountsAntigravityWarningFaq" = "Las preguntas frecuentes de Google dicen lo mismo que sus condiciones.";
-"accountsAntigravityWarningRuns" = "Los tripulantes usan los modelos Gemini de tu plan, a través de Antigravity en %1$@ y tu propio inicio de sesión de Google.";
+"accountsAntigravityWarningRuns" = "Los tripulantes usan los modelos Gemini y Claude de tu plan, a través de Antigravity en %1$@ y tu propio inicio de sesión de Google.";
 "accountsAntigravityWarningSignIn" = "Infinitary usa la cuenta de Google con la que Antigravity CLI ha iniciado sesión y no guarda ningún inicio de sesión propio, así que nunca ve tu contraseña ni tus tokens.";
 "accountsAntigravityWarningSuspend" = "Si Google decide que un uso incumple sus condiciones, puede suspender tu acceso a Antigravity, y puedes apelar. Tu cuenta de Google no se ve afectada.";
 "accountsAntigravityWarningTitle" = "Usa tu plan de Google AI";

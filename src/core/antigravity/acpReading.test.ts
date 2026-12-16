@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { pickFrom, seededRandom } from "../../../tests/helpers/seededRandom";
 import { narrowServedThere } from "../models/piAccountLists";
 import {
-  chooseGeminiModel,
+  chooseOfferedModel,
   isOfferedAntigravityModel,
   type OfferedModel,
   openingThinking,
@@ -16,7 +16,7 @@ import { AntigravityOffers } from "./antigravityModels";
 /**
  * Intent: INF-3776's approved plan - an Antigravity crewmate's Activity
  * names the app's own tools as the app names them, however the program
- * prefixes an MCP tool, and the crewmate runs on Gemini models only at the
+ * prefixes an MCP tool, and the crewmate runs on Gemini and Claude models only at the
  * thinking level its care asks for.
  */
 
@@ -47,30 +47,62 @@ describe("the model a session runs on", () => {
 
   it("keeps the program's current model when it is Gemini, else takes the first Gemini one", () => {
     expect(
-      chooseGeminiModel({ current: flash.id, offered: [other, gemini, flash] }, undefined),
+      chooseOfferedModel({ current: flash.id, offered: [other, gemini, flash] }, undefined),
     ).toBe(flash);
     expect(
-      chooseGeminiModel({ current: other.id, offered: [other, gemini, flash] }, undefined),
+      chooseOfferedModel({ current: other.id, offered: [other, gemini, flash] }, undefined),
     ).toBe(gemini);
   });
 
   it("keeps the program's own model when it lists none, only when that one is Gemini", () => {
-    expect(chooseGeminiModel({ current: gemini.id, offered: [] }, undefined)).toEqual({
+    expect(chooseOfferedModel({ current: gemini.id, offered: [] }, undefined)).toEqual({
       id: gemini.id,
       name: gemini.id,
     });
     // A reattach asks for the model it ran on, the program's own here.
-    expect(chooseGeminiModel({ current: gemini.id, offered: [] }, gemini.id)).toEqual({
+    expect(chooseOfferedModel({ current: gemini.id, offered: [] }, gemini.id)).toEqual({
       id: gemini.id,
       name: gemini.id,
     });
-    expect(chooseGeminiModel({ current: other.id, offered: [] }, undefined)).toBe(
-      `Infinitary runs Antigravity on Gemini models only, and ${other.id} is not one.`,
+    expect(chooseOfferedModel({ current: other.id, offered: [] }, undefined)).toBe(
+      `Infinitary runs Antigravity on Gemini and Claude models only, and ${other.id} is not one of them.`,
     );
   });
 
+  // Intent: the captain's ask on issue 982 - Claude models run on crewmates.
+  const opus = { id: "claude-opus-5-5", name: "Claude Opus 5.5" };
+  const sonnet = { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5" };
+
+  it("offers Gemini and Claude models and leaves out GPT and Orchestrator ones", () => {
+    const orch = { id: "claude-orchestrator", name: "Orchestrator (Claude)" };
+    expect([gemini, opus, sonnet, other, orch].filter(isOfferedAntigravityModel)).toEqual([
+      gemini,
+      opus,
+      sonnet,
+    ]);
+  });
+
+  it("runs the Claude model asked for, and only runs Claude unasked when no Gemini one is offered", () => {
+    const offered = [opus, gemini, sonnet];
+    expect(chooseOfferedModel({ current: opus.id, offered }, sonnet.id)).toBe(sonnet);
+    expect(chooseOfferedModel({ current: opus.id, offered }, undefined)).toBe(gemini);
+    expect(chooseOfferedModel({ current: sonnet.id, offered: [opus, sonnet] }, undefined)).toBe(
+      sonnet,
+    );
+    expect(chooseOfferedModel({ current: other.id, offered: [other, opus] }, undefined)).toBe(opus);
+  });
+
+  it("keeps Claude models in AntigravityOffers beside Gemini and none of the others", async () => {
+    const offers = new AntigravityOffers(() => 1000);
+    expect(offers.note("acct-1", [opus, gemini, other])).toBe(true);
+    expect(
+      await offers.reader()({ accountId: "acct-1", providerId: ANTIGRAVITY_PROVIDER_ID }),
+    ).toEqual({ status: "ok", models: [opus, gemini] });
+    expect(offers.note("acct-2", [other])).toBe(false);
+  });
+
   it("refuses a model the sign-in does not offer", () => {
-    expect(chooseGeminiModel({ current: gemini.id, offered: [gemini] }, "gemini-9")).toBe(
+    expect(chooseOfferedModel({ current: gemini.id, offered: [gemini] }, "gemini-9")).toBe(
       "Antigravity does not offer the model gemini-9 on this sign-in.",
     );
   });
@@ -113,16 +145,16 @@ describe("the model a session runs on", () => {
   it("refuses a wanted Orchestrator with Orchestrator words and moves off an Orchestrator default", () => {
     const orch = { id: "gemini-pro-orchestrator-neon", name: "Orchestrator (Neon)" };
     const neon = { id: "gemini-4-neon", name: "Gemini 4 Neon" };
-    expect(chooseGeminiModel({ current: orch.id, offered: recordedOffer }, orch.id)).toBe(
+    expect(chooseOfferedModel({ current: orch.id, offered: recordedOffer }, orch.id)).toBe(
       "Orchestrator (Neon) works only inside Antigravity, so Infinitary cannot run it.",
     );
     expect(
-      chooseGeminiModel({ current: neon.id, offered: recordedOffer.slice(0, 3) }, orch.id),
+      chooseOfferedModel({ current: neon.id, offered: recordedOffer.slice(0, 3) }, orch.id),
     ).toBe(`${orch.id} works only inside Antigravity, so Infinitary cannot run it.`);
-    expect(chooseGeminiModel({ current: orch.id, offered: recordedOffer }, undefined)).toEqual(
+    expect(chooseOfferedModel({ current: orch.id, offered: recordedOffer }, undefined)).toEqual(
       neon,
     );
-    expect(chooseGeminiModel({ current: orch.id, offered: [] }, undefined)).toBe(
+    expect(chooseOfferedModel({ current: orch.id, offered: [] }, undefined)).toBe(
       `${orch.id} works only inside Antigravity, so Infinitary cannot run it.`,
     );
   });
@@ -215,13 +247,13 @@ describe("the model a session runs on", () => {
       }
 
       // 2. Session model choice (default and explicit wanted)
-      const pickedDefault = chooseGeminiModel({ current, offered }, undefined);
+      const pickedDefault = chooseOfferedModel({ current, offered }, undefined);
       if (typeof pickedDefault !== "string") {
         expect(hasOrch(pickedDefault)).toBe(false);
       }
       const wantedCandidate =
         offered.length > 0 && next() < 0.7 ? pickFrom(next, offered) : makeModel();
-      const pickedWanted = chooseGeminiModel({ current, offered }, wantedCandidate.id);
+      const pickedWanted = chooseOfferedModel({ current, offered }, wantedCandidate.id);
       if (typeof pickedWanted !== "string") {
         expect(hasOrch(pickedWanted)).toBe(false);
       }

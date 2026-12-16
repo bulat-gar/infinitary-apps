@@ -353,7 +353,9 @@ export const PROVIDER_CATALOG: ReadonlyArray<ProviderCatalogEntry> = [
     // handed a whole task on the program as Google ships it, the use Google's
     // terms and its reply on agy issue #2065 allow. The first mate never
     // runs on it: as the orchestrator it would be the external agent loop
-    // the terms forbid (docs/antigravity-client.md, "Google's terms").
+    // the terms forbid (docs/antigravity-client.md, "Google's terms"). It
+    // serves the Gemini and Claude models the program offers, and no Claude
+    // model is a starter slot (`STARTER_SLOTS`).
     id: ANTIGRAVITY_PROVIDER_ID,
     name: "Antigravity", // i18n-exempt: a product's own name
     tier: "subscription",
