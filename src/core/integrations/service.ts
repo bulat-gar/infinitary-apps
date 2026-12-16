@@ -37,6 +37,7 @@ import {
   type IntegrationConfirmed,
   type IntegrationLook,
   IntegrationOutcomeUnknown,
+  type IntegrationSignInPage,
   type PanelCaller,
   requiredInputs,
 } from "./binding";
@@ -140,7 +141,13 @@ export class IntegrationsService {
   private signingInAttempt: string | undefined;
   /** The page that sign-in opened, when its kind says (an MCP server's), and how to open it again. */
   private signInPage:
-    | { name: string; attempt: string; page: string; again: () => Promise<void> }
+    | {
+        name: string;
+        attempt: string;
+        page: string;
+        tokenHost?: string;
+        again: () => Promise<void>;
+      }
     | undefined;
   private readonly yeses: IntegrationYeses;
   private readonly names: IntegrationConnectionNames;
@@ -187,6 +194,7 @@ export class IntegrationsService {
               name: this.signInPage.name,
               attempt: this.signInPage.attempt,
               page: this.signInPage.page,
+              ...(this.signInPage.tokenHost ? { tokenHost: this.signInPage.tokenHost } : {}),
             },
           }
         : {}),
@@ -1323,7 +1331,7 @@ Do not repeat this call; read ${name} to check what happened first.`
           : undefined,
       handle: {
         signal: controller.signal,
-        opened: (page: { page: string; again: () => Promise<void> }) => {
+        opened: (page: IntegrationSignInPage) => {
           if (this.signingIn !== controller) return;
           this.signInPage = { name, attempt, ...page };
           this.changed();
