@@ -54,7 +54,7 @@ describe("the model a session runs on", () => {
     ).toBe(gemini);
   });
 
-  it("keeps the program's own model when it lists none, only when that one is Gemini", () => {
+  it("keeps the program's own model when it lists none, only when that one is Gemini or Claude", () => {
     expect(chooseOfferedModel({ current: gemini.id, offered: [] }, undefined)).toEqual({
       id: gemini.id,
       name: gemini.id,
@@ -63,6 +63,10 @@ describe("the model a session runs on", () => {
     expect(chooseOfferedModel({ current: gemini.id, offered: [] }, gemini.id)).toEqual({
       id: gemini.id,
       name: gemini.id,
+    });
+    expect(chooseOfferedModel({ current: "claude-opus-5-5", offered: [] }, undefined)).toEqual({
+      id: "claude-opus-5-5",
+      name: "claude-opus-5-5",
     });
     expect(chooseOfferedModel({ current: other.id, offered: [] }, undefined)).toBe(
       `Infinitary runs Antigravity on Gemini and Claude models only, and ${other.id} is not one of them.`,

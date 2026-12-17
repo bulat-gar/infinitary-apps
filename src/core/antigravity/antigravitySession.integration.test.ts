@@ -497,7 +497,7 @@ describe("an Antigravity crewmate", () => {
     });
   });
 
-  it("refuses a model that is not Gemini, and a program that offers none", async () => {
+  it("refuses a model that is neither Gemini nor Claude, and a program that offers none", async () => {
     await expect(
       setUp({ models: [OTHER, GEMINI], turns: [] }, { model: OTHER.id }).start(),
     ).rejects.toThrow("Infinitary runs Antigravity on Gemini and Claude models only");
@@ -586,7 +586,7 @@ describe("an Antigravity crewmate", () => {
   });
 
   it("ends a turn at once when the program moves it off Gemini, and the next prompt chooses Gemini", async () => {
-    // INF-7957's approved plan keeps Gemini-only work: no step of a turn runs
+    // INF-7957's approved plan keeps work on supported models: no step of a turn runs
     // on another model while a move back is pending.
     const run = setUp({
       models: [GEMINI, OTHER],
@@ -767,7 +767,7 @@ describe("an Antigravity crewmate", () => {
   });
 
   it("sends no prompt when the program confirms no model, or says during startup it moved off Gemini", async () => {
-    // Gemini only, confirmed at the end of startup: a setting change that
+    // A supported model, confirmed at the end of startup: a setting change that
     // names no model confirms nothing.
     const bare = setUp({
       models: [OTHER, GEMINI],
@@ -809,7 +809,7 @@ describe("an Antigravity crewmate", () => {
   });
 
   it("sends no prompt when only a conversation it failed to reopen, or another one, said Gemini", async () => {
-    // Gemini only: the conversation opened confirms its own model; a Gemini
+    // A supported model: the conversation opened confirms its own model; a Gemini
     // model said for any other conversation confirms nothing.
     const failedReopen = setUp(
       {
