@@ -268,7 +268,7 @@ describe("the requests a session's runtime sent", () => {
   });
 
   it("counts the cache a hub reports in input_tokens_details on the chat path (issue 1743)", async () => {
-    // AIMOS sends the Responses names on chat completions; 1 USD per million input tokens, 0.1 cache read, 1 cache write.
+    // A chat-completions hub sends the Responses names; 1 USD per million input tokens, 0.1 cache read, 1 cache write.
     const hub = await turnAfterTwelveMinutes(
       server({
         prompt_tokens: 150_000,

@@ -69,7 +69,7 @@ const READERS: Record<string, (raw: Raw) => Read | undefined> = {
     const usage = record(raw.usage) ?? record(choice?.usage);
     if (!usage) return undefined;
     const details = record(usage.prompt_tokens_details);
-    // A hub such as AIMOS sends the Responses names on this path.
+    // A chat-completions hub may send the Responses names on this path.
     const inputDetails = record(usage.input_tokens_details);
     return {
       input: usage.prompt_tokens,
