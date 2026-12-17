@@ -6,7 +6,7 @@
       "title": "Crewmates can run Claude models through Antigravity",
       "body": "When your Google AI plan offers Claude models in Antigravity, a crewmate can now run on them, not only on Gemini. A Claude model runs only when you put it in a level or pick it for a task, never by itself after a new sign-in.",
       "area": "subscriptions",
-      "noPicture": "The change shows only as an existing line of text in the Antigravity account row and a model that appears in the pickers, with no new view to photograph.",
+      "noPicture": "The change is one reworded sentence in the Antigravity sign-in terms and two model rows in Settings, Models, Not in use; neither is a view worth a hero picture, and the before and after pictures of both are kept with the change.",
       "docsSite": ["subscriptions-and-quota"],
       "provenance": { "origin": "change" }
     }
