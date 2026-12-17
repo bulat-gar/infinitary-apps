@@ -607,6 +607,8 @@ export const decisionsViewSchema = z.strictObject({
       consented: z.boolean(),
       /** The last answer this model gave, for the row's mono line. */
       last: lastAnswerSchema,
+      /** The versions a pick may name (`gemini-decision-version`); absent, only the default. */
+      versions: z.array(z.string()).optional(),
     }),
   ),
 });
@@ -752,13 +754,19 @@ export function decisionAnswererFor(
 
 /**
  * The view as a home before `gemini-decision-version` drew it, for a view that
- * reads a native pick strictly: the pick without the version it names.
+ * reads a native pick and row strictly: the pick without the version it
+ * names, and each row without the versions it offers.
  */
 export function decisionsViewBeforeGeminiVersion(view: DecisionsView): DecisionsView {
   const { answerer } = view.settings;
-  if (answerer.kind !== "native" || answerer.version === undefined) return view;
+  const versioned = answerer.kind === "native" && answerer.version !== undefined;
+  if (!versioned && view.natives.every((native) => native.versions === undefined)) return view;
   return {
     ...view,
-    settings: { ...view.settings, answerer: { kind: "native", id: answerer.id } },
+    settings:
+      answerer.kind === "native"
+        ? { ...view.settings, answerer: { kind: "native", id: answerer.id } }
+        : view.settings,
+    natives: view.natives.map(({ versions: _versions, ...native }) => native),
   };
 }

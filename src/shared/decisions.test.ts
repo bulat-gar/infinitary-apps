@@ -199,7 +199,17 @@ describe("a Gemini version chosen from the list", () => {
     expect(decisionsSettingsSchema.safeParse(settings("gemini-decision-9")).success).toBe(false);
   });
 
-  it("answers a view from before gemini-decision-version with the pick unversioned", () => {
+  it("answers a view from before gemini-decision-version with the pick unversioned and no version list", () => {
+    const gemini = {
+      id: "gemini" as const,
+      name: "Gemini Decision 2",
+      vendor: "Google",
+      keysUrl: "https://aistudio.google.com/api-keys",
+      state: "ready" as const,
+      keyStored: true,
+      consented: true,
+      last: null,
+    };
     const view = {
       settings: {
         ...DEFAULT_DECISIONS,
@@ -207,11 +217,10 @@ describe("a Gemini version chosen from the list", () => {
       },
       stateVersion: 1,
       providers: [],
-      natives: [],
+      natives: [{ ...gemini, versions: ["gemini-decision-1", "gemini-decision-2"] }],
     } satisfies DecisionsView;
-    expect(decisionsViewBeforeGeminiVersion(view).settings.answerer).toEqual({
-      kind: "native",
-      id: "gemini",
-    });
+    const older = decisionsViewBeforeGeminiVersion(view);
+    expect(older.settings.answerer).toEqual({ kind: "native", id: "gemini" });
+    expect(older.natives).toEqual([gemini]);
   });
 });

@@ -348,6 +348,12 @@ describe("DecisionModels", () => {
     settings = { ...settings, answerer: { kind: "native", id: "gemini" } };
     await ask();
     expect(built).toEqual(["gemini-decision-1", "gemini-decision-2"]);
+    // The home names the versions a view may offer, so a view never offers
+    // one a home would refuse.
+    expect(service.view().natives.find((native) => native.id === "gemini")?.versions).toEqual([
+      "gemini-decision-1",
+      "gemini-decision-2",
+    ]);
   });
 
   // Intent: #683 - the row's last answer says which use asked and what each of

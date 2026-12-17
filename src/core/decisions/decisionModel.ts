@@ -781,6 +781,7 @@ export class DecisionModels {
                 ? ("key-rejected" as const)
                 : ("ready" as const),
           last: this.last.get(row.id) ?? null,
+          ...(row.id === "gemini" ? { versions: row.versions.map((version) => version.id) } : {}),
         };
       }),
     };
