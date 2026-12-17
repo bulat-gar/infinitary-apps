@@ -67851,6 +67851,9 @@
                           "jev",
                           "gemini"
                         ]
+                      },
+                      "version": {
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -68398,6 +68401,9 @@
                           "jev",
                           "gemini"
                         ]
+                      },
+                      "version": {
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -68536,6 +68542,9 @@
                           "jev",
                           "gemini"
                         ]
+                      },
+                      "version": {
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -69101,6 +69110,9 @@
                           "jev",
                           "gemini"
                         ]
+                      },
+                      "version": {
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -69662,6 +69674,9 @@
                           "jev",
                           "gemini"
                         ]
+                      },
+                      "version": {
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -70243,6 +70258,9 @@
                           "jev",
                           "gemini"
                         ]
+                      },
+                      "version": {
+                        "type": "string"
                       }
                     },
                     "required": [

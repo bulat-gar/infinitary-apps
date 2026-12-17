@@ -171,6 +171,7 @@ The picker lists the listed models, and a pick binds from the whole signed-in po
 The row names a pick only while it is the model answering: the view's `pinned` state comes from the same checks the call makes before it picks an account (`AdaptedDecisionModel.pinState`).
 A pick no signed-in account serves reads `chosen model unavailable · using your cheapest slotted model`, and the walk answers in its place; a named custom connection that cannot answer reads `chosen model unavailable · decisions go unanswered`, because it never moves to another account.
 "Use Jev (TypeSafe)" or "Use Gemini Decision 2 (Google)" opens the consent dialog with the three rows, a write-only key field inside it, and one "Turn on"; "Replace key" opens the same dialog.
+Gemini lists one such item per version in `GEMINI_DECISION_VERSIONS` (`src/shared/decisions.ts`), pinned in code like every native row; the pick saves the version as the native answerer's `version`, and an absent one means the default, Gemini Decision 2 (`src/shared/contract-changes/gemini-decision-version.md`).
 The menu offers only the native models the home sends in the view's `natives`, so a newer view on an older home never offers one the home would refuse (`src/shared/contract-changes/gemini-decision-model.md`).
 Its view records the current approval screen in the existing settings owner; the key call alone records the first.
 

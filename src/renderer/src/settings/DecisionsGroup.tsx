@@ -16,6 +16,7 @@ import {
   decisionProviderName,
   decisionProviderPick,
   decisionProvidersOf,
+  nativeAnswererRow,
   offeredDecisionModels,
   providerDecisionConsent,
   providerDecisionLine,
@@ -49,7 +50,7 @@ const LABEL_STYLE = {
 
 /** What the consent dialog is open for, if anything. */
 type Consent =
-  | { kind: "native"; id: DecisionModelId }
+  | { kind: "native"; id: DecisionModelId; version?: string }
   | { kind: "provider"; provider: string; model: DecisionOffering }
   | { kind: "use"; use: DecisionUseView };
 
@@ -124,11 +125,28 @@ export function DecisionsGroup({
     consentedVersion: decisions.settings.egress[family]?.consentedVersion ?? screen,
   });
 
-  const natives = offeredDecisionModels(decisions.natives).flatMap((row) => {
-    const native = decisions.natives.find((entry) => entry.id === row.id);
+  /** The native answerer a row stands for; Gemini's rows are one per version. */
+  const answererOf = (row: { id: DecisionModelId; model: string }) =>
+    row.id === "gemini"
+      ? ({ kind: "native", id: row.id, version: row.model } as const)
+      : ({ kind: "native", id: row.id } as const);
+  const natives = offeredDecisionModels(decisions.natives).flatMap((base) => {
+    const native = decisions.natives.find((entry) => entry.id === base.id);
     if (!native) return [];
-    const chosen = answerer.kind === "native" && answerer.id === row.id;
-    return [{ row, native, chosen, state: native.keyStored ? native.state : ("absent" as const) }];
+    const variants =
+      base.id === "gemini"
+        ? base.versions.map((version) => decisionModelRow(base.id, version.id))
+        : [base];
+    return variants.map((row, index) => {
+      const chosen = answerer.kind === "native" && nativeAnswererRow(answerer).model === row.model;
+      return {
+        row,
+        native,
+        chosen,
+        first: index === 0,
+        state: native.keyStored ? native.state : ("absent" as const),
+      };
+    });
   });
 
   // A pick is named only while it is the model answering.
@@ -173,7 +191,7 @@ export function DecisionsGroup({
   const answering =
     answerer.kind === "native"
       ? (() => {
-          const row = decisionModelRow(answerer.id);
+          const row = nativeAnswererRow(answerer);
           return row ? { name: row.name, consent: decisionConsent(row) } : undefined;
         })()
       : pick && pickModel
@@ -218,21 +236,21 @@ export function DecisionsGroup({
         if (entry.native?.keyStored && entry.native.consented) {
           write({
             ...decisions.settings,
-            answerer: { kind: "native", id: entry.row.id },
+            answerer: answererOf(entry.row),
             egress: { ...decisions.settings.egress, [entry.row.id]: kept(entry.row.id) },
           });
           return;
         }
-        setConsent({ kind: "native", id: entry.row.id });
+        setConsent({ ...answererOf(entry.row) });
       },
     })),
     ...natives
-      .filter((entry) => entry.native?.keyStored)
+      .filter((entry) => entry.first && entry.native?.keyStored)
       .flatMap((entry) => [
         {
           id: `replace-${entry.row.id}`,
           label: m.settingsDecisionsReplaceKey({ model: entry.row.name }),
-          onSelect: () => setConsent({ kind: "native", id: entry.row.id }),
+          onSelect: () => setConsent({ ...answererOf(entry.row) }),
         },
         {
           id: `remove-${entry.row.id}`,
@@ -299,7 +317,7 @@ export function DecisionsGroup({
   const dialog = () => {
     if (!consent) return null;
     if (consent.kind === "native") {
-      const row = decisionModelRow(consent.id);
+      const row = decisionModelRow(consent.id, consent.version);
       if (!row) return null;
       return (
         <ConsentDialog
@@ -319,7 +337,7 @@ export function DecisionsGroup({
               if (!saved) return;
               write({
                 ...decisions.settings,
-                answerer: { kind: "native", id: row.id },
+                answerer: answererOf(row),
                 egress: { ...decisions.settings.egress, [row.id]: approved(row.id) },
               });
             });
