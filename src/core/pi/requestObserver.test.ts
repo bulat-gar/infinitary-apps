@@ -282,7 +282,10 @@ describe("the requests a session's runtime sent", () => {
       measured: "input,output,cacheRead,cacheWrite",
     });
     expect(hub.row.cost).toBeCloseTo((30_000 * 1 + 600 * 4 + 100_000 * 0.1 + 20_000 * 1) / 1e6, 9);
-    expect(hub.observe).toMatchObject({ cacheRead: 100_000, reported: { cacheRead: 1, cacheWrite: 1 } });
+    expect(hub.observe).toMatchObject({
+      cacheRead: 100_000,
+      reported: { cacheRead: 1, cacheWrite: 1 },
+    });
   });
 
   it("counts only the cache field the protocol's adapter reads", async () => {
