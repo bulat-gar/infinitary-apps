@@ -40,11 +40,11 @@ export const CLOSED_PROVIDERS_ENV = {
 /**
  * The variables Pi reads as a provider's own sign-in when the account's store
  * holds none: every built-in provider's key, and the settings Google Vertex
- * and Cloudflare sign in with. A runner's shell may carry one, and an app
- * launched with it serves that provider's models at the provider's real
- * address with the person's key, which `INFINITARY_PROVIDER_ORIGIN` does not
- * move for a provider the app does not offer, such as Google. Amazon's and
- * Anthropic's go with `withoutAwsEnvironment` and `withoutRunnerSession`.
+ * and Cloudflare sign in with. A runner's shell may carry one. The app
+ * ignores such a key (`storedKeyOnly`, `docs/architecture.md`), and the
+ * launcher drops it anyway so no journey depends on that guard holding.
+ * Amazon's and Anthropic's go with `withoutAwsEnvironment` and
+ * `withoutRunnerSession`.
  * `tests/e2e-launch.test.ts` fails for a variable a provider reads that a
  * hermetic launch keeps.
  */
