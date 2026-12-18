@@ -241,19 +241,28 @@ export async function createModelRuntime(options: ModelRuntimeOptions): Promise<
 }
 
 /**
- * Every offered Pi provider signed in with a key takes it from the account's
- * own store alone (`storedKeyOnly`), and every one is served at the stand-in
- * origin when a run names one (`atProviderStandIn`). Pi keeps its own
- * registration of a provider neither changes, such as Codex in an installed
- * app. Amazon Bedrock is left out: its account runtime registers its own
- * sign-in and address (`bedrock.ts`), and no other runtime serves it.
+ * Every Pi provider that signs in with a key takes it from the runtime's own
+ * store alone (`storedKeyOnly`): an offered provider's from its account's
+ * store, any other from a key the person saved in models.json or the base
+ * auth file. Pi's own registrations of providers the app does not offer,
+ * such as Google, OpenAI or Anthropic, read GEMINI_API_KEY, OPENAI_API_KEY
+ * and the like from the process environment, and a Windows app, or one
+ * started from a terminal, keeps the computer's variables (hostEnv.ts): left
+ * as they are, every runtime would list those models and an account-less
+ * session would open on one, sending its task to that provider on a key the
+ * person never added. Every offered provider is also served at the stand-in
+ * origin when a run names one (`atProviderStandIn`). Amazon Bedrock is left
+ * out: its account runtime registers its own sign-in and address
+ * (`bedrock.ts`), and no other runtime serves it. A provider already
+ * registered here, such as a Google AI plan guard, stays as registered.
  */
 function keepKeysInTheStore(runtime: ModelRuntime): void {
-  for (const entry of PROVIDER_CATALOG) {
-    if (entry.backend !== "pi" || entry.id === BEDROCK_PROVIDER_ID) continue;
-    const stock = runtime.getProvider(entry.id);
-    if (!stock) continue;
-    const served = storedKeyOnly(atProviderStandIn(stock));
+  const offered = new Set(
+    PROVIDER_CATALOG.filter((entry) => entry.backend === "pi").map((entry) => entry.id),
+  );
+  for (const stock of [...runtime.getProviders()]) {
+    if (stock.id === BEDROCK_PROVIDER_ID || runtime.getRegisteredNativeProvider(stock.id)) continue;
+    const served = storedKeyOnly(offered.has(stock.id) ? atProviderStandIn(stock) : stock);
     if (served !== stock) runtime.registerNativeProvider(served);
   }
 }
