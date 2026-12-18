@@ -1,5 +1,6 @@
 import { dirname, join } from "node:path";
 import { InMemoryCredentialStore, type ThinkingLevelMap } from "@earendil-works/pi-ai";
+import { getBuiltinProviders } from "@earendil-works/pi-ai/providers/all";
 import { ModelRuntime } from "@earendil-works/pi-coding-agent";
 
 import { BEDROCK_PROVIDER_ID, PROVIDER_CATALOG } from "@shared/providers";
@@ -260,9 +261,13 @@ function keepKeysInTheStore(runtime: ModelRuntime): void {
   const offered = new Set(
     PROVIDER_CATALOG.filter((entry) => entry.backend === "pi").map((entry) => entry.id),
   );
-  for (const stock of [...runtime.getProviders()]) {
-    if (stock.id === BEDROCK_PROVIDER_ID || runtime.getRegisteredNativeProvider(stock.id)) continue;
-    const served = storedKeyOnly(offered.has(stock.id) ? atProviderStandIn(stock) : stock);
+  // Built-ins only: a provider the person's models.json defines already takes
+  // its key from that file, and registering its composed copy would freeze it
+  // against later edits to the file.
+  for (const id of getBuiltinProviders()) {
+    const stock = runtime.getProvider(id);
+    if (!stock || id === BEDROCK_PROVIDER_ID || runtime.getRegisteredNativeProvider(id)) continue;
+    const served = storedKeyOnly(offered.has(id) ? atProviderStandIn(stock) : stock);
     if (served !== stock) runtime.registerNativeProvider(served);
   }
 }
