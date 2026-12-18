@@ -3,6 +3,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { MOCK_PROVIDER_ID, mockModelsJson } from "../../../tests/e2e/mockModels";
 import { stopPlacedWorld } from "../../../tests/helpers/placedWorldStops";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import {
@@ -589,6 +590,16 @@ describe("keys for providers the app does not offer, set on the computer", () =>
     const model = runtime.getModels(provider)[0];
     expect(model).toBeDefined();
     expect(await runtime.getAuth(model as NonNullable<typeof model>)).toBeUndefined();
+  });
+
+  it("leaves a provider only models.json defines to that file", async () => {
+    const catalogBaseUrl = await startCatalog(({ status }) => status(500, "offline"));
+    const runtime = await createModelRuntime({
+      ...store(JSON.parse(mockModelsJson(9))),
+      catalogBaseUrl,
+    });
+    expect(runtime.getProvider(MOCK_PROVIDER_ID)).toBeDefined();
+    expect(runtime.getRegisteredNativeProvider(MOCK_PROVIDER_ID)).toBeUndefined();
   });
 
   it("serves Google on a key the person saved in models.json", async () => {
