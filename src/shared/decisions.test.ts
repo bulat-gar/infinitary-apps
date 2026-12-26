@@ -8,6 +8,7 @@ import {
   decisionProviderPick,
   decisionsSettingsSchema,
   decisionsViewBeforeProviders,
+  decisionsWriteSchema,
   offeredDecisionModels,
   providerDecisionConsent,
 } from "./decisions";
@@ -169,4 +170,19 @@ describe("the decision models a view offers", () => {
       "gemini",
     ]);
   });
+});
+
+it("accepts an explicit allowlisted Gemini version only with the native Gemini pick", () => {
+  const pick = { ...DEFAULT_DECISIONS, answerer: { kind: "native", id: "gemini" } };
+  expect(
+    decisionsWriteSchema.safeParse({ ...pick, geminiModel: "gemini-decision-2" }).success,
+  ).toBe(true);
+  expect(decisionsWriteSchema.safeParse({ ...pick, geminiModel: "unlisted" }).success).toBe(false);
+  expect(
+    decisionsWriteSchema.safeParse({ ...DEFAULT_DECISIONS, geminiModel: "gemini-decision-2" })
+      .success,
+  ).toBe(false);
+  expect(
+    decisionsSettingsSchema.safeParse({ ...pick, geminiModel: "gemini-decision-2" }).success,
+  ).toBe(false);
 });

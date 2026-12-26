@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "gemini-decision-version",
+      "kind": "feature",
+      "area": "subscriptions",
+      "title": "Choose Gemini Decision 2 with your existing Decisions key",
+      "body": "In Models → Decisions, select Gemini Decision 2 under Google or switch back to Decision 1. The update does not change your current model or your Live voice key.",
+      "noPicture": "One model name joins the existing Google list; its key form and controls look the same.",
+      "provenance": {
+        "origin": "change"
+      },
+      "docsSite": [
+        "subscriptions-and-quota"
+      ]
+    }
+  ],
+  "exclusions": []
+}

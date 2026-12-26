@@ -340,3 +340,22 @@ it("answers every view with each last answer in the shape its hello reads", () =
   expect(views.length).toBe(36 * 37 * 6);
   expect(answers).toBeGreaterThan(0);
 });
+
+it("sends the direct model selector only to a version-aware view", () => {
+  const view: DecisionsView = {
+    ...go,
+    geminiModel: "gemini-decision-2",
+    settings: { ...DEFAULT_DECISIONS, answerer: { kind: "native", id: "gemini" } },
+  };
+  const channel = "inf:settings:decisions:set";
+  const old = [DECISION_CHECKS, DECISION_PROVIDERS, DECISION_GEMINI];
+  expect(decisionsFor(channel, view, [...old, "gemini-decision-version"])).toMatchObject({
+    geminiModel: "gemini-decision-2",
+  });
+  const legacy = decisionsFor(channel, view, old) as DecisionsView;
+  expect(legacy).not.toHaveProperty("geminiModel");
+  expect(legacy.settings.answerer).toEqual(view.settings.answerer);
+  expect((decisionsFor(channel, view, []) as DecisionsView).settings.answerer).toEqual(
+    DEFAULT_DECISIONS.answerer,
+  );
+});

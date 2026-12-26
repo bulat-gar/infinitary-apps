@@ -15,6 +15,8 @@ import {
   decisionModelIdSchema,
   decisionRefusalsSchema,
   decisionsSettingsSchema,
+  type GeminiDecisionModelId,
+  geminiDecisionModelSchema,
 } from "@shared/decisions";
 import { type DecisionUseSwitches, decisionUseSwitchesSchema } from "@shared/decisionUses";
 import { DEFAULT_DICTATION, type DictationKey, dictationSettingsSchema } from "@shared/dictation";
@@ -494,8 +496,17 @@ export class SettingsStore {
     return () => this.decisionListeners.delete(listener);
   }
 
-  setDecisions(decisions: DecisionsSettings): void {
-    this.set("decisions", decisions);
+  getGeminiDecisionModel(): GeminiDecisionModelId {
+    const value = geminiDecisionModelSchema.safeParse(this.get("decision-gemini-model"));
+    return value.success ? value.data : "gemini-decision-1";
+  }
+
+  setDecisions(decisions: DecisionsSettings, geminiModel?: GeminiDecisionModelId): void {
+    // Leave the old strict decisions row readable on downgrade, including its egress consent.
+    this.db.transaction(() => {
+      this.set("decisions", decisions);
+      if (geminiModel) this.set("decision-gemini-model", geminiModel);
+    })();
     this.decisionsChanged();
   }
 

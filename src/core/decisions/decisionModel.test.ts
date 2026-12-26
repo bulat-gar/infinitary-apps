@@ -12,6 +12,7 @@ import { describe, expect, it, vi } from "vitest";
 import { CLASSIFIER_MAX_OUTPUT_TOKENS } from "../orchestrator/seat";
 import type { SessionSpec } from "../session/session";
 import { type AppDatabase, openInMemoryDatabase } from "../storage/db";
+import { SettingsStore } from "../storage/settingsStore";
 import { UsageStore } from "../storage/usageStore";
 import { ACTION_REVIEW_QUESTION } from "./actionReview";
 import { CARD_READINGS } from "./cardReader";
@@ -32,6 +33,7 @@ import {
   renderTogetherInstruction,
 } from "./decisionModel";
 import { EVENT_SCREEN_QUESTION } from "./eventScreen";
+import { GeminiDecisionModel } from "./gemini/geminiClient";
 
 /**
  * The class itself, away from any consumer (S7a): what a question renders
@@ -358,6 +360,116 @@ const NATIVE_SETTINGS: DecisionsSettings = {
 };
 
 describe("DecisionModels", () => {
+  it("switches the Google request and usage in place, keeping legacy settings and one key", async () => {
+    const db = openInMemoryDatabase();
+    try {
+      const settings = new SettingsStore(db);
+      const endpoint = "https://generativelanguage.googleapis.com/v1beta/decisions";
+      const models: string[] = [];
+      const bills = vi.fn();
+      let confidence = 0.6;
+      let choice = "left";
+      const service = new DecisionModels({
+        settings,
+        ...KEY_PORT,
+        adapted: answering("adapted", false, "right"),
+        recordUsage: bills,
+        createNative: (row, key) =>
+          new GeminiDecisionModel({
+            row,
+            key: () => key,
+            http: async (url, init) => {
+              expect(url).toBe(endpoint);
+              expect(init.headers?.["x-goog-api-key"]).toBe(STORED_KEY);
+              const { model, ...body } = JSON.parse(new TextDecoder().decode(init.body));
+              expect(body).toEqual({
+                input: '{"test":"fixture"}',
+                questions: {
+                  q: {
+                    type: "choice",
+                    instructions: QUESTION.instructions,
+                    criteria: QUESTION.criteria,
+                  },
+                },
+              });
+              models.push(model);
+              return {
+                status: 200,
+                json: {
+                  answers: {
+                    q: {
+                      type: "choice",
+                      choice,
+                      confidence,
+                      probabilities: { [choice]: confidence },
+                    },
+                  },
+                  usage: { total_input_tokens: 24 },
+                },
+              };
+            },
+          }),
+      });
+      const ask = () =>
+        service.decide(
+          { purpose: "test", use: "kind" },
+          { facts: { test: "fixture" } },
+          { q: QUESTION },
+          new AbortController().signal,
+        );
+      const legacy: DecisionsSettings = {
+        ...DEFAULT_DECISIONS,
+        answerer: { kind: "native", id: "gemini" },
+        egress: { gemini: { enabled: true, consentedVersion: DECISION_APPROVAL_VERSION } },
+      };
+      expect((await ask()).q?.source).toBe("adapted/v1");
+      await service.setSettings({ ...legacy, egress: {} });
+      expect((await ask()).q?.source).toBe("adapted/v1");
+      expect(models).toEqual([]);
+      await service.setSettings(legacy);
+      for (const version of [
+        "gemini-decision-1",
+        "gemini-decision-2",
+        "gemini-decision-1",
+      ] as const) {
+        if (models.length) await service.setSettings({ ...legacy, geminiModel: version });
+        await service.setSettings(legacy); // an older view writes a setting without a version
+        expect(new SettingsStore(db).getGeminiDecisionModel()).toBe(version);
+        expect(settings.getDecisions()).toEqual(legacy);
+        expect(service.answererName()).toBe(
+          version.endsWith("2") ? "Gemini Decision 2" : "Gemini Decision 1",
+        );
+        expect((await ask()).q).toMatchObject({
+          source: `gemini/${version}`,
+          outcome: "answered",
+          value: "left",
+        });
+        expect(bills).toHaveBeenLastCalledWith(
+          expect.objectContaining({ model: { provider: "google", id: version } }),
+        );
+        expect(service.view().natives.find((row) => row.id === "gemini")?.last?.value).toBe("left");
+        expect(JSON.stringify(service.view())).not.toContain(STORED_KEY);
+      }
+      expect(models).toEqual(["gemini-decision-1", "gemini-decision-2", "gemini-decision-1"]);
+      await service.setSettings({ ...legacy, geminiModel: "gemini-decision-2" });
+      confidence = 0.59;
+      expect((await ask()).q).toMatchObject({
+        value: "unsure",
+        outcome: "abstained",
+        source: "gemini/gemini-decision-2",
+      });
+      confidence = 0.9;
+      choice = "not-offered";
+      expect((await ask()).q).toMatchObject({
+        source: "adapted/v1",
+        value: "right",
+        detail: expect.stringContaining("schema"),
+      });
+    } finally {
+      db.close();
+    }
+  });
+
   it("uses the adapter by default, which is what the app already did", async () => {
     const answers = await serviceWith(answering("adapted", false, "left")).decide(
       { purpose: "test", use: "kind" },

@@ -991,6 +991,7 @@ export const DECISION_PROVIDERS = contractChange("decision-providers");
 /** A provider's decision model asked one test question on a pick (`decision-checks.md`). */
 export const DECISION_CHECKS = contractChange("decision-checks");
 /** A Gemini decision model beside Jev (`gemini-decision-model.md`). */
+const GEMINI_DECISION_VERSION = contractChange("gemini-decision-version");
 export const DECISION_GEMINI = contractChange("gemini-decision-model");
 /** A last answer that names its use and every answer of its call (`decision-last-use.md`). */
 export const DECISION_LAST_USE = contractChange("decision-last-use");
@@ -1012,9 +1013,12 @@ export function decisionsFor(
   changes: readonly string[] | null | undefined,
 ): unknown {
   if (!DECISIONS_CHANNELS.has(channel)) return value;
-  const listed = listsChange(changes, DECISION_CATALOG)
-    ? (value as DecisionsView)
-    : decisionsViewBeforeCatalog(value as DecisionsView);
+  let view = value as DecisionsView;
+  if (view.geminiModel && !listsChange(changes, GEMINI_DECISION_VERSION)) {
+    const { geminiModel: _version, ...before } = view;
+    view = before;
+  }
+  const listed = listsChange(changes, DECISION_CATALOG) ? view : decisionsViewBeforeCatalog(view);
   const gemini = listsChange(changes, DECISION_GEMINI) ? listed : decisionsViewBeforeGemini(listed);
   const known = listsChange(changes, DECISION_LAST_USE)
     ? gemini

@@ -87698,6 +87698,13 @@
               "egress"
             ]
           },
+          "geminiModel": {
+            "type": "string",
+            "enum": [
+              "gemini-decision-1",
+              "gemini-decision-2"
+            ]
+          },
           "stateVersion": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -88278,6 +88285,13 @@
                   ],
                   "additionalProperties": false
                 }
+              },
+              "geminiModel": {
+                "type": "string",
+                "enum": [
+                  "gemini-decision-1",
+                  "gemini-decision-2"
+                ]
               }
             },
             "required": [
@@ -88418,6 +88432,13 @@
               "version",
               "answerer",
               "egress"
+            ]
+          },
+          "geminiModel": {
+            "type": "string",
+            "enum": [
+              "gemini-decision-1",
+              "gemini-decision-2"
             ]
           },
           "stateVersion": {
@@ -89022,6 +89043,13 @@
               "egress"
             ]
           },
+          "geminiModel": {
+            "type": "string",
+            "enum": [
+              "gemini-decision-1",
+              "gemini-decision-2"
+            ]
+          },
           "stateVersion": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -89618,6 +89646,13 @@
               "version",
               "answerer",
               "egress"
+            ]
+          },
+          "geminiModel": {
+            "type": "string",
+            "enum": [
+              "gemini-decision-1",
+              "gemini-decision-2"
             ]
           },
           "stateVersion": {
@@ -90236,6 +90271,13 @@
               "version",
               "answerer",
               "egress"
+            ]
+          },
+          "geminiModel": {
+            "type": "string",
+            "enum": [
+              "gemini-decision-1",
+              "gemini-decision-2"
             ]
           },
           "stateVersion": {

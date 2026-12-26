@@ -14,12 +14,15 @@ import type {
   DecisionState,
   DecisionsSettings,
   DecisionsView,
+  DecisionsWrite,
+  GeminiDecisionModelId,
 } from "@shared/decisions";
 import {
   currentDecisions,
   DECISION_MODEL_CATALOG,
   decisionEgressKey,
   decisionKeyRejectedNote,
+  decisionModelRow,
   decisionProviderPick,
   parseDecisionOffering,
 } from "@shared/decisions";
@@ -575,7 +578,8 @@ export type DecisionModelsOptions = {
   /** The `decisions` settings row: read fresh on every call, written here. */
   settings: {
     getDecisions(): DecisionsSettings;
-    setDecisions(decisions: DecisionsSettings): void;
+    getGeminiDecisionModel?(): GeminiDecisionModelId;
+    setDecisions(decisions: DecisionsSettings, geminiModel?: GeminiDecisionModelId): void;
     /** The person's use switches (`src/shared/decisionUses.ts`): read fresh on every call. */
     getDecisionUses(): DecisionUseSwitches;
     setDecisionUses(switches: DecisionUseSwitches): void;
@@ -788,12 +792,13 @@ export class DecisionModels {
           ?.name ?? pick.model
       );
     if (answerer.kind !== "native") return null;
-    return DECISION_MODEL_CATALOG.find((row) => row.id === answerer.id)?.name ?? null;
+    return decisionModelRow(answerer.id, this.options.settings.getGeminiDecisionModel?.()).name;
   }
 
   /** What the Decisions group renders. Never carries a key or part of one. */
   view(): DecisionsView {
     const settings = this.decisions();
+    const geminiModel = this.options.settings.getGeminiDecisionModel?.();
     const refusals = this.options.providers?.refusals.get() ?? {};
     const catalog = this.options.providers?.catalog?.();
     const pinned =
@@ -802,6 +807,7 @@ export class DecisionModels {
         : undefined;
     return {
       settings,
+      ...(geminiModel ? { geminiModel } : {}),
       stateVersion: DECISION_FIRST_APPROVAL_VERSION,
       approvalVersion: DECISION_APPROVAL_VERSION,
       uses: decisionUsesView(settings, this.options.settings.getDecisionUses()),
@@ -827,7 +833,8 @@ export class DecisionModels {
         };
       }),
       ...(catalog ? { catalog } : {}),
-      natives: DECISION_MODEL_CATALOG.map((row) => {
+      natives: DECISION_MODEL_CATALOG.map(({ id }) => {
+        const row = decisionModelRow(id, geminiModel);
         const egress = settings.egress[row.id];
         const keyStored = this.options.keys?.has(row.id) ?? false;
         const consented = (egress?.consentedVersion ?? -1) >= DECISION_FIRST_APPROVAL_VERSION;
@@ -845,7 +852,7 @@ export class DecisionModels {
               : this.rejected.has(row.id)
                 ? ("key-rejected" as const)
                 : ("ready" as const),
-          last: this.last.get(row.id) ?? null,
+          last: this.last.get(row.id === "gemini" ? `gemini/${row.model}` : row.id) ?? null,
         };
       }),
     };
@@ -855,14 +862,14 @@ export class DecisionModels {
    * Writes the row. The KEY never arrives here - it has its own call - so
    * this one can be logged, exported and pushed without carrying a secret.
    */
-  async setSettings(sent: DecisionsSettings): Promise<DecisionsView> {
+  async setSettings({ geminiModel, ...sent }: DecisionsWrite): Promise<DecisionsView> {
     // A view before `decision-providers` still sends an OpenRouter pick in its older shape.
     const next = currentDecisions(sent);
     const write = ++this.writes;
     const pick = decisionProviderPick(next.answerer);
     const saved = decisionProviderPick(this.decisions().answerer);
     if (!pick || (saved?.provider === pick.provider && saved.model === pick.model)) {
-      this.save(next);
+      this.save(next, geminiModel);
       return this.view();
     }
     // A provider's decision model becomes the answerer only after its test
@@ -888,8 +895,8 @@ export class DecisionModels {
     return this.view();
   }
 
-  private save(next: DecisionsSettings): void {
-    this.options.settings.setDecisions(next);
+  private save(next: DecisionsSettings, geminiModel?: GeminiDecisionModelId): void {
+    this.options.settings.setDecisions(next, geminiModel);
     this.checks.clear();
     // The client is rebuilt on the next decision: the pick, the egress or
     // the consent may all have moved.
@@ -1012,8 +1019,7 @@ export class DecisionModels {
     const create = this.options.createNative;
     if (!keys?.has(id) || !create) return undefined;
     if (this.cachedNative?.id === id) return this.cachedNative.model;
-    const row = DECISION_MODEL_CATALOG.find((entry) => entry.id === id);
-    if (!row) return undefined;
+    const row = decisionModelRow(id, this.options.settings.getGeminiDecisionModel?.());
     const model = keys.model(row, create);
     if (model) this.cachedNative = { id, model };
     return model;
@@ -1072,7 +1078,13 @@ export class DecisionModels {
       if (first.reason === "key-rejected" && !this.rejected.has(id)) {
         this.rejected.add(id);
         const row = DECISION_MODEL_CATALOG.find((entry) => entry.id === id);
-        this.options.onNote?.(decisionKeyRejectedNote(row?.name ?? id));
+        this.options.onNote?.(
+          decisionKeyRejectedNote(
+            row
+              ? decisionModelRow(row.id, this.options.settings.getGeminiDecisionModel?.()).name
+              : id,
+          ),
+        );
       }
       return;
     }
@@ -1085,7 +1097,7 @@ export class DecisionModels {
     this.rejected.delete(id);
     // Every answer, with the use that asked: the row words them all, so a
     // second question's verdict is never hidden behind the first's.
-    this.last.set(model.pick ?? id, {
+    this.last.set((id === "gemini" ? first.source : model.pick) ?? id, {
       value: first.value,
       tokens,
       at: Date.now(),

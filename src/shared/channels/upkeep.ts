@@ -6,7 +6,7 @@ import {
   adminResultSchema,
   adminSourceSchema,
 } from "../adminStep";
-import { decisionModelIdSchema, decisionsSettingsSchema, decisionsViewSchema } from "../decisions";
+import { decisionModelIdSchema, decisionsViewSchema, decisionsWriteSchema } from "../decisions";
 import { decisionUseRequestSchema } from "../decisionUses";
 import { homeUpdateSchema } from "../homeUpdate";
 import { keptFilesComputersSchema, keptFilesLengthSchema, keptFilesViewSchema } from "../keptFiles";
@@ -60,7 +60,7 @@ export const upkeepChannels = {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([decisionsSettingsSchema]),
+    request: z.tuple([decisionsWriteSchema]),
     response: decisionsViewSchema,
   },
   "inf:decisions:key:set": {

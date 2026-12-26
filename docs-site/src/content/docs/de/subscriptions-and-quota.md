@@ -221,7 +221,10 @@ Eine ältere Version von Infinitary oder ein anderer Computer, der noch nicht ak
 ## Entscheidungsmodelle {#decision-models}
 
 Unter Einstellungen → **Intelligenz** → **Entscheidungen** wählst du das Modell, das die Entscheidungsfragen von Infinitary beantwortet, etwa welche Art von Arbeit eine Aufgabe ist.
-Dort steht jede Wahl offen in der Liste: **Automatisch**, dein günstigstes eingeordnetes Modell; **Ein bestimmtes Modell** aus deinen eingeordneten Modellen; **Jev** von TypeSafe und **Gemini Decision 1** von Google, jeweils mit deinem eigenen Schlüssel; und die Entscheidungsmodelle von **OpenRouter** und **OpenCode Go**, mit der Zahl, die jeder anbietet.
+Dort steht jede Wahl offen in der Liste: **Automatisch**, dein günstigstes eingeordnetes Modell; **Ein bestimmtes Modell** aus deinen eingeordneten Modellen; **Jev** von TypeSafe und **Gemini Decision 1 oder 2** von Google, jeweils mit deinem eigenen Schlüssel; und die Entscheidungsmodelle von **OpenRouter** und **OpenCode Go**, mit der Zahl, die jeder anbietet.
+Sobald ein Google-Schlüssel gespeichert ist, wähle unter Google **Gemini Decision 2** zum Ausprobieren oder **Gemini Decision 1**, um zurückzuwechseln.
+Ohne deine Auswahl ändert sich nichts.
+Beide Versionen verwenden denselben Schlüssel für Entscheidungen, getrennt vom Schlüssel für Live-Sprache.
 Eine Wahl, die du noch nicht nutzen kannst, sagt, was ihr fehlt, etwa ein Schlüssel oder eine Anmeldung, und ihr Button startet diesen Schritt.
 Wenn deine gespeicherte Wahl noch nicht antworten kann, sagt das die Zeile oben in der Gruppe, und welches Modell bis dahin antwortet.
 Was ein Modell, das du einschaltest, gesendet bekommt, steht unter [Was deinen Computer verlässt](/de/what-leaves-your-computer/#decision-models-you-turn-on).

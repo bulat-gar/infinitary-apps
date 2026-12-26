@@ -224,7 +224,20 @@ export const DECISION_MODEL_CATALOG = [
   },
 ] as const;
 
-export type DecisionModelCatalogRow = (typeof DECISION_MODEL_CATALOG)[number];
+export const GEMINI_DECISION_MODELS = ["gemini-decision-1", "gemini-decision-2"] as const;
+export const geminiDecisionModelSchema = z.enum(GEMINI_DECISION_MODELS);
+export type GeminiDecisionModelId = z.infer<typeof geminiDecisionModelSchema>;
+
+// i18n-exempt: a model's name, unchanged in every language
+const GEMINI_DECISION_2_NAME = "Gemini Decision 2";
+
+type CatalogRow = (typeof DECISION_MODEL_CATALOG)[number];
+export type DecisionModelCatalogRow =
+  | CatalogRow
+  | (Omit<Extract<CatalogRow, { id: "gemini" }>, "model" | "name"> & {
+      model: "gemini-decision-2";
+      name: typeof GEMINI_DECISION_2_NAME;
+    });
 
 /**
  * The catalog rows a view may offer: only the models the home sends. An older
@@ -237,9 +250,14 @@ export function offeredDecisionModels(
   return DECISION_MODEL_CATALOG.filter((row) => natives.some((native) => native.id === row.id));
 }
 
-export function decisionModelRow(id: DecisionModelId): DecisionModelCatalogRow {
+export function decisionModelRow(
+  id: DecisionModelId,
+  geminiModel?: GeminiDecisionModelId,
+): DecisionModelCatalogRow {
   const row = DECISION_MODEL_CATALOG.find((entry) => entry.id === id);
   if (!row) throw new Error(`unknown decision model ${id}`);
+  if (row.id === "gemini" && geminiModel === "gemini-decision-2")
+    return { ...row, model: geminiModel, name: GEMINI_DECISION_2_NAME };
   return row;
 }
 
@@ -342,6 +360,17 @@ export const decisionsSettingsSchema = z.strictObject({
   egress: z.record(z.string().min(1), decisionEgressSchema),
 });
 export type DecisionsSettings = z.infer<typeof decisionsSettingsSchema>;
+
+/** A version is written only by an explicit Gemini pick; never part of the old persisted row. */
+export const decisionsWriteSchema = decisionsSettingsSchema
+  .extend({
+    geminiModel: geminiDecisionModelSchema.optional(),
+  })
+  .refine(
+    (write) =>
+      !write.geminiModel || (write.answerer.kind === "native" && write.answerer.id === "gemini"),
+  );
+export type DecisionsWrite = z.infer<typeof decisionsWriteSchema>;
 
 /**
  * The default IS today's behaviour, byte for byte: the adapter's own walk
@@ -583,6 +612,8 @@ export type DecisionCatalogEntry = z.infer<typeof decisionCatalogEntrySchema>;
 /** The Decisions group's derived availability and last answer, never credentials. */
 export const decisionsViewSchema = z.strictObject({
   settings: decisionsSettingsSchema,
+  /** The home's selected direct Gemini version. Older homes do not offer a version choice. */
+  geminiModel: geminiDecisionModelSchema.optional(),
   /**
    * The first approval screen's version, which an older view writes when it
    * turns Jev or OpenRouter on: it never approves a newer screen by echoing

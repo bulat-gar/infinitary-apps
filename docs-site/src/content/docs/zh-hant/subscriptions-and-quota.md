@@ -221,7 +221,10 @@ Grok 的每則回覆都會說明處理時使用的速度，模型面板會顯示
 ## 決定模型 {#decision-models}
 
 在設定 → **智慧** → **決定** 中，你可以選擇回答 Infinitary 決定問題的模型，例如一個任務屬於哪類工作。
-那裡會列出每個選項：**自動**，也就是你放置的最便宜的模型；從你放置的模型中挑選的**指定模型**；各用你自己的金鑰的 TypeSafe 的 **Jev** 和 Google 的 **Gemini Decision 1**；以及 **OpenRouter** 和 **OpenCode Go** 的決定模型，並標出各自提供的數量。
+那裡會列出每個選項：**自動**，也就是你放置的最便宜的模型；從你放置的模型中挑選的**指定模型**；各用你自己的金鑰的 TypeSafe 的 **Jev** 和 Google 的 **Gemini Decision 1 或 2**；以及 **OpenRouter** 和 **OpenCode Go** 的決定模型，並標出各自提供的數量。
+儲存 Google 金鑰後，在 Google 下選擇 **Gemini Decision 2** 即可試用，選擇 **Gemini Decision 1** 即可切回。
+在你主動選擇之前，模型不會改變。
+兩個版本共用同一把決定模型金鑰，與即時語音的金鑰分開。
 還不能使用的選項會說明它需要什麼，例如一把金鑰或一次登入，它的按鈕會開始這一步。
 當你儲存的選擇還不能回答時，該組頂部的那一行會說明這一點，以及在那之前由哪個模型回答。
 你開啟的模型會收到什麼，請參閱[哪些東西會離開你的電腦](/zh-hant/what-leaves-your-computer/#decision-models-you-turn-on)。

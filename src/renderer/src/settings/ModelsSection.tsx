@@ -1,5 +1,5 @@
 import type { CrewSpeed } from "@shared/crewSpeed";
-import type { DecisionModelId, DecisionsSettings, DecisionsView } from "@shared/decisions";
+import type { DecisionModelId, DecisionsView, DecisionsWrite } from "@shared/decisions";
 import type { DecisionUseRequest } from "@shared/decisionUses";
 import * as m from "@shared/i18n/messages.generated";
 import { levelWordInSentence } from "@shared/levelWords";
@@ -104,7 +104,7 @@ export function ModelsSection({
   onSetReasoning?: (key: string, slot: Slot, value: ReasoningPick | null) => Promise<boolean>;
   onResetSlots: () => void;
   /** The row, never a key. */
-  onSetDecisions: (decisions: DecisionsSettings) => unknown;
+  onSetDecisions: (decisions: DecisionsWrite) => unknown;
   /** Write-only: the key goes down, the row's new state comes back. */
   onSetDecisionKey: (id: DecisionModelId, key: string) => Promise<boolean>;
   onRemoveDecisionKey: (id: DecisionModelId) => void;

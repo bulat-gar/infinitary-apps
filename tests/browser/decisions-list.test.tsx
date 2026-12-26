@@ -159,6 +159,31 @@ test("every row and step is reached and pressed from the keyboard, in the order 
   expect(useShellStore.getState().accountArrival).toMatchObject({ providerId: "opencode-go" });
 });
 
+test("an updated home offers both versions on one Google key; an older home offers only V1", async () => {
+  const view: DecisionsView = {
+    ...CODEX_ONLY,
+    natives: [
+      { ...native("gemini", "Gemini Decision 1", "Google", true), consented: true, state: "ready" },
+    ],
+    settings: {
+      ...DEFAULT_DECISIONS,
+      answerer: { kind: "native", id: "gemini" },
+      egress: { gemini: { enabled: true, consentedVersion: 2 } },
+    },
+  };
+  draw(view);
+  await shown('[data-decision-choice="native-gemini"]');
+  expect(document.querySelector('[data-decision-choice="native-gemini-v2"]')).toBeNull();
+  draw({ ...view, geminiModel: "gemini-decision-1" });
+  (await shown('[data-decision-choice="native-gemini-v2"]')).click();
+  expect(writes).toEqual([{ ...view.settings, geminiModel: "gemini-decision-2" }]);
+  draw({ ...view, geminiModel: "gemini-decision-2" });
+  (await shown('[data-decision-choice="native-gemini"]')).click();
+  expect(writes.at(-1)).toEqual({ ...view.settings, geminiModel: "gemini-decision-1" });
+  expect(keys).toEqual([]);
+  expect(document.querySelectorAll('[data-decision-provider="gemini"]')).toHaveLength(1);
+});
+
 // INF-12346: a choice saved without its approval, as a configuration command can save it.
 test("a saved choice that does not answer yet says so, who answers instead and until when", async () => {
   draw({

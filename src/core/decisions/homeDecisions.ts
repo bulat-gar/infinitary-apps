@@ -39,6 +39,7 @@ export function startHomeDecisions(options: {
   settings: Pick<
     SettingsStore,
     | "getFirstmateAccount"
+    | "getGeminiDecisionModel"
     | "getDecisions"
     | "setDecisions"
     | "getDecisionUses"
