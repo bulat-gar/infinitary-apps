@@ -1311,6 +1311,15 @@ describe("the uses' switches", () => {
     expect(service.view().natives.find((n) => n.id === "gemini")?.state).toBe("ready");
     expect(service.view().geminiModel).toBe("gemini-decision-2");
 
+    // Writing without geminiModel (e.g. an older window switching to Auto or Jev)
+    // preserves the saved Decision 2 version without activating Decision 2.
+    await service.setSettings({
+      ...service.view().settings,
+      answerer: { kind: "adapted", offering: "auto" },
+    });
+    expect(service.view().geminiModel).toBe("gemini-decision-2");
+    expect(service.view().settings.answerer).toEqual({ kind: "adapted", offering: "auto" });
+
     // Switch 2 -> 1 restores Decision 1's own last answer.
     await service.setSettings({
       ...service.view().settings,

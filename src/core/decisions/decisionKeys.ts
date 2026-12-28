@@ -7,6 +7,7 @@ import {
   type DecisionQuestion,
   type DecisionState,
   decisionConsentRows,
+  decisionKeyScopeName,
   decisionModelIdSchema,
   decisionModelRow,
 } from "@shared/decisions";
@@ -325,7 +326,7 @@ function decisionPlace(
 
 function keyLabel(id: DecisionModelId): string {
   const row = DECISION_MODEL_CATALOG.find((entry) => entry.id === id);
-  return m.settingsDecisionsKeyLabel({ model: row?.name ?? id });
+  return m.settingsDecisionsKeyLabel({ model: row ? decisionKeyScopeName(row) : id });
 }
 
 /** Settles empty once the caller gives up, so a use Secrets has not ended never holds a decision. */

@@ -12,6 +12,7 @@ import {
   decisionCheckLine,
   decisionConsent,
   decisionKeyRejectedNote,
+  decisionKeyScopeName,
   decisionModelRow,
   GEMINI_DECISION_MODELS,
   providerDecisionConsent,
@@ -503,7 +504,11 @@ test.describe("the surface", () => {
       .getByRole("button", { name: m.settingsDecisionsKeyActions({ vendor: "Google" }) })
       .click();
     await page
-      .getByRole("menuitem", { name: m.settingsDecisionsRemove({ model: "Gemini Decision 1" }) })
+      .getByRole("menuitem", {
+        name: m.settingsDecisionsRemove({
+          model: decisionKeyScopeName(decisionModelRow("gemini")),
+        }),
+      })
       .click();
     await expect
       .poll(() => existsSync(join(userDataDir, "decisions", "gemini")), { timeout: 10_000 })
@@ -566,7 +571,11 @@ test.describe("the surface", () => {
       .getByRole("button", { name: m.settingsDecisionsKeyActions({ vendor: "Google" }) })
       .click();
     await page
-      .getByRole("menuitem", { name: m.settingsDecisionsRemove({ model: "Gemini Decision 1" }) })
+      .getByRole("menuitem", {
+        name: m.settingsDecisionsRemove({
+          model: decisionKeyScopeName(decisionModelRow("gemini")),
+        }),
+      })
       .click();
     await expect
       .poll(() => existsSync(join(userDataDir, "decisions", "gemini")), { timeout: 10_000 })

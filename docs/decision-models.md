@@ -114,7 +114,7 @@ The wall clock (`DECIDE_TIMEOUT_MS`, 15 s) bounds the WHOLE call - creating the 
 
 **The native model** (`JevDecisionModel`, and `GeminiDecisionModel` below) serves the typed question as its API.
 Both key-based clients share the serving of the question with its abstention omitted by default, its version stamp, its failure builder, the reading of the bound and the confidence floor (`nativeServing`, `endedBy` and `nativeChoiceAnswer` in `src/core/decisions/decisionModel.ts`), so the rules below cannot drift apart.
-TypeSafe's Jev and Google's Gemini Decision 1 are the direct-key catalog rows.
+TypeSafe's Jev and Google's Gemini Decision models (`Gemini Decision 1` and `Gemini Decision 2` on one Google key) are the direct-key catalog rows.
 Both direct TypeSafe and provider choice models delegate serialization, reply parsing and cost multiplication to Pi through `src/core/pi/decisionModels.ts`.
 The direct path supplies its private key only to the existing bounded transport; Pi receives an availability marker and no ambient environment.
 TypeSafe requires Pi's complete choice replies (type, choice, probabilities and confidence); one malformed answer rejects the whole batch and uses the existing fallback.
@@ -210,7 +210,15 @@ a section of its own beside Models (the captain's pick on INF-17677),
 introduced as "One model answers quick questions,
 such as which level a task needs."
 
-One line, by state, names what answers now: `auto · your cheapest slotted model` by default; the pinned model's name while it answers; `Jev · TypeSafe · on` or `Gemini Decision 1 · Google · on` with `last answer · Task classification: Fix · 412 tokens` when the native option is ready; the provider model and its price while a provider pick answers.
+One line,
+by state,
+names what answers now:
+`auto · your cheapest slotted model` by default;
+the pinned model's name while it answers;
+`Jev · TypeSafe · on`,
+`Gemini Decision 1 · Google · on`,
+or `Gemini Decision 2 · Google · on` with `last answer · Task classification: Fix · 412 tokens` when the native option is ready;
+the provider model and its price while a provider pick answers.
 A saved choice that does not answer yet says so, who answers in its place and until when, so a choice saved where no approval is asked, as a configuration command saves it, never reads as auto (INF-12346): `You chose Jev · your cheapest placed model answers until you turn it on`, `… until its key is added`, `… until its key is replaced` after the vendor refuses the key (a 401, and for Google a 400 naming `API_KEY_INVALID`), `… until OpenRouter is signed in`, or `… until OpenRouter lists it again`.
 The last answer is the newest call that answered, from whichever use asked: the home keeps the use and every answer of that call in memory until the app quits, and the row names the use and words each answer from the catalog in the window's language (`decisionLastAnswerLine`, `src/shared/decisionAnswerWords.ts`), on a smaller line beneath the answerer line that wraps rather than being cut, such as `last answer · Reader check on cards: sentences too long and opening says what it means · 612 tokens`, never an option id.
 A failed call leaves it as it was (rule 5), and a home that does not send the use (`src/shared/contract-changes/decision-last-use.md`) gets the tokens alone.
@@ -257,7 +265,7 @@ while the group is not drawn (the Decisions view not read,
 or no model placed) it and a failed read show in the board's always-shown body,
 or beside Live voice when no board is drawn,
 and while any write on the Models board is out the board says "Saving…" above its levels (INF-10279).
-Secrets' Manage on a kept key opens Decisions on the key menu of the first maker whose key is kept, Jev's before Gemini Decision 1's.
+Secrets' Manage on a kept key opens Decisions on the key menu of the first maker whose key is kept, Jev's before Google's shared Decisions key.
 Its view records the current approval screen in the existing settings owner; the key call alone records the first.
 
 Below the row sits the **Uses** list: one row per entry of `DECISION_USES`, its name, one sentence of what it reads, and a switch.
@@ -265,7 +273,9 @@ Task classification shows on and locked, with the note "Always on: Infinitary ne
 A use the answering model's older approval predates shows off with the hint "Turning it on asks your OK for Jev once."; turning it on opens the consent dialog, and Allow approves the current screen and turns it on.
 An older home sends no `uses`, so the Uses list is not drawn.
 
-The board's header line grows one token: `· decisions auto` or `· decisions Jev` or `· decisions Gemini Decision 1` (or the selected provider decision model, or the pinned model's name).
+The board's header line grows one token:
+`· decisions auto` or `· decisions Jev` or `· decisions Gemini Decision 1` or `· decisions Gemini Decision 2` (or the selected provider decision model,
+or the pinned model's name).
 A pick that cannot answer reads `· decisions auto` while the walk answers for it, and `· decisions unanswered` while nothing does.
 
 Five IPC channels, all `surface: "core"`, and the split between them is the point - the ROW travels on the first pair and carries no secret, the KEY has its own write-only call, and no call returns one:
@@ -623,7 +633,19 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   `DecisionModels` (`src/core/decisions/decisionModel.ts`) is the CORE-WIDE seam any module may ask (the captain's annotation): it owns the `decisions` settings row, the native model's construction and that row's state, never a question.
   The interface carries NO `confidence` and no distribution - the adapter path cannot supply one honestly - so a question DECLARES its abstention and an answer carries `outcome` (answered/abstained/failed) plus a short `reason`; a native model's certainty stays inside its implementation, decides when it answers the abstention, and reaches the record only as prose (`WorkShape.kind_detail`, one reason line on `routing_decisions`).
   S7b removed the dead confidence fields with it - `KindVerdict.confidence`, `WorkShape.kind_confidence`, `RoutingPolicy.confidenceFloor` are gone and a pre-S7b row simply parses without them.
-  Two implementations: `AdaptedDecisionModel` is S3's walk and session generalised, and a consumer PINS its served bytes (`adapterInstruction`, `adapterText`) so its fingerprint cannot drift - which is what made S7a a no-op by construction; `JevDecisionModel` (`decisions/jev/`) and `GeminiDecisionModel` (`decisions/gemini/`), both Biome-fenced so only `src/core/decisions/` and the composition root reach them, are TypeSafe's Jev and Google's Gemini Decision 1, OFF by default behind the user's own key (kept in Secrets as a `decision-models` entry the `decision-keys` setting names, or 0600 under `userData/decisions/<id>/` only without Secrets; never the settings row, never an env var), listed as an egress in `docs/architecture.md` §1, `INFINITARY_JEV_URL` and `INFINITARY_GEMINI_DECISIONS_URL` dev-only.
+  Two implementations:
+  `AdaptedDecisionModel` is S3's walk and session generalised,
+  and a consumer PINS its served bytes (`adapterInstruction`,
+  `adapterText`) so its fingerprint cannot drift - which is what made S7a a no-op by construction;
+  `JevDecisionModel` (`decisions/jev/`) and `GeminiDecisionModel` (`decisions/gemini/`),
+  both Biome-fenced so only `src/core/decisions/` and the composition root reach them,
+  are TypeSafe's Jev and Google's Gemini Decision 1 / Gemini Decision 2 on one shared Google key,
+  OFF by default behind the user's own key (kept in Secrets as a `decision-models` entry the `decision-keys` setting names,
+  or 0600 under `userData/decisions/<id>/` only without Secrets;
+  never the settings row,
+  never an env var),
+  listed as an egress in `docs/architecture.md` §1,
+  `INFINITARY_JEV_URL` and `INFINITARY_GEMINI_DECISIONS_URL` dev-only.
   A native failure is answered by the adapter with one reason line; only the vendor's own authentication failure (a 401, and for Google a 400 naming `API_KEY_INVALID`) flips the row to `key rejected`, once per key, one feed line, no card.
   The surface is Settings → **Intelligence** (the tab's new label;
   the id,

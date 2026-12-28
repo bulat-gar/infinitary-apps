@@ -224,10 +224,18 @@ export type DecisionCaller = {
  */
 export type DecisionConsentText = readonly [shared: string, choice: string, cost: string];
 
+const GEMINI_DECISION_BASE = {
+  id: "gemini",
+  // i18n-exempt: a maker's name
+  vendor: "Google",
+  endpoint: "https://generativelanguage.googleapis.com/v1beta/decisions",
+  keysUrl: "https://aistudio.google.com/api-keys",
+} as const;
+
 /**
  * The native decision models this app knows. NOT a `PROVIDER_CATALOG` row:
  * there is no backend, no role, no account and no quota window here - one
- * endpoint, one pinned model alias, and the certainty below which the
+ * endpoint, pinned model aliases, and the certainty below which the
  * implementation answers the question's abstention instead.
  */
 export const DECISION_MODEL_CATALOG = [
@@ -244,28 +252,14 @@ export const DECISION_MODEL_CATALOG = [
     keysUrl: "https://console.typesafe.ai/keys",
   },
   {
-    id: "gemini",
-    // i18n-exempt: a model's name
-    name: "Gemini Decision 1",
-    // i18n-exempt: a maker's name
-    vendor: "Google",
-    endpoint: "https://generativelanguage.googleapis.com/v1beta/decisions",
-    model: "gemini-decision-1",
-    abstainBelow: 0.6,
-    keysUrl: "https://aistudio.google.com/api-keys",
-    /** The billed rate in dollars per million input tokens; a free-tier key is not charged. */
-    inputPrice: 0.1,
+    ...GEMINI_DECISION_BASE,
+    ...GEMINI_DECISION_MODELS[0],
   },
 ] as const;
 
 export type DecisionModelCatalogRow =
   | (typeof DECISION_MODEL_CATALOG)[0]
-  | (Omit<(typeof DECISION_MODEL_CATALOG)[1], "name" | "model" | "abstainBelow" | "inputPrice"> & {
-      readonly name: GeminiDecisionModelVariant["name"];
-      readonly model: GeminiDecisionModelId;
-      readonly abstainBelow: number;
-      readonly inputPrice: number;
-    });
+  | (typeof GEMINI_DECISION_BASE & GeminiDecisionModelVariant);
 
 /**
  * The catalog rows a view may offer: only the models the home sends. An older
@@ -282,19 +276,25 @@ export function decisionModelRow(
   id: DecisionModelId,
   geminiModel?: GeminiDecisionModelId,
 ): DecisionModelCatalogRow {
-  const row = DECISION_MODEL_CATALOG.find((entry) => entry.id === id);
-  if (!row) throw new Error(`unknown decision model ${id}`);
-  if (row.id === "gemini") {
-    const variant = geminiDecisionModelRow(geminiModel ?? DEFAULT_GEMINI_DECISION_MODEL);
+  if (id === "gemini") {
     return {
-      ...row,
-      name: variant.name,
-      model: variant.model,
-      abstainBelow: variant.abstainBelow,
-      inputPrice: variant.inputPrice,
+      ...GEMINI_DECISION_BASE,
+      ...geminiDecisionModelRow(geminiModel ?? DEFAULT_GEMINI_DECISION_MODEL),
     };
   }
+  const row = DECISION_MODEL_CATALOG.find((entry) => entry.id === id);
+  if (!row) throw new Error(`unknown decision model ${id}`);
   return row;
+}
+
+/**
+ * The scope name for a native family's shared key in Secrets and key-menu actions:
+ * Google's key serves both Gemini Decision 1 and Gemini Decision 2, so key replace/remove
+ * and new Secrets entries name the shared Google Decisions key rather than one version.
+ */
+export function decisionKeyScopeName(row: Pick<DecisionModelCatalogRow, "id" | "name">): string {
+  // i18n-exempt: vendor and Decisions product name
+  return row.id === "gemini" ? "Google Decisions" : row.name;
 }
 
 /**
@@ -784,32 +784,26 @@ export function decisionsViewBeforeChecks(view: DecisionsView): DecisionsView {
 /**
  * The view as a home before `gemini-decision-version` drew it, for a view that
  * reads the Decisions view strictly and only knows Gemini Decision 1: `geminiModel`
- * is left out, and an active Gemini Decision 2 pick is hidden as auto with no
- * Gemini row so an older window never labels Decision 2 as Decision 1.
+ * is left out, and whenever the saved Google version is newer than Decision 1
+ * (even when another answerer such as Auto or Jev is currently active), the
+ * incompatible Gemini row is omitted so an older window cannot label Decision 2
+ * as Decision 1 or re-enable Decision 2 implicitly without an explicit pick.
  */
 export function decisionsViewBeforeGeminiVersion(view: DecisionsView): DecisionsView {
   if (view.geminiModel === undefined) return view;
   const { geminiModel, ...rest } = view;
-  const pickedNewer =
-    rest.settings.answerer.kind === "native" &&
-    rest.settings.answerer.id === "gemini" &&
-    geminiModel !== DEFAULT_GEMINI_DECISION_MODEL;
-  if (pickedNewer) {
+  if (geminiModel !== DEFAULT_GEMINI_DECISION_MODEL) {
+    const pickedGemini =
+      rest.settings.answerer.kind === "native" && rest.settings.answerer.id === "gemini";
     return {
       ...rest,
-      settings: { ...rest.settings, answerer: { kind: "adapted", offering: "auto" } },
+      settings: pickedGemini
+        ? { ...rest.settings, answerer: { kind: "adapted", offering: "auto" } }
+        : rest.settings,
       natives: rest.natives.filter((native) => native.id !== "gemini"),
     };
   }
-  const defaultName = decisionModelRow("gemini").name;
-  const normalizedNatives =
-    geminiModel !== DEFAULT_GEMINI_DECISION_MODEL &&
-    rest.natives.some((native) => native.id === "gemini" && native.name !== defaultName)
-      ? rest.natives.map((native) =>
-          native.id === "gemini" ? { ...native, name: defaultName } : native,
-        )
-      : rest.natives;
-  return { ...rest, natives: normalizedNatives };
+  return rest;
 }
 
 /**

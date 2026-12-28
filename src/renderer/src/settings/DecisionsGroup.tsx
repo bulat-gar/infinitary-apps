@@ -14,6 +14,7 @@ import {
   decisionCatalogOf,
   decisionCheckLine,
   decisionConsent,
+  decisionKeyScopeName,
   decisionModelGroups,
   decisionModelRow,
   decisionPrice,
@@ -538,6 +539,8 @@ export function DecisionsGroup({
         {natives.map((entry) => {
           const { row, native } = entry;
           const choice = `native-${row.id}`;
+          const keyTarget =
+            row.id === "gemini" && supportsGeminiVersion ? decisionKeyScopeName(row) : row.name;
           return (
             <ChoiceProvider
               key={row.id}
@@ -559,7 +562,7 @@ export function DecisionsGroup({
                       items={[
                         {
                           id: `replace-${row.id}`,
-                          label: m.settingsDecisionsReplaceKey({ model: row.name }),
+                          label: m.settingsDecisionsReplaceKey({ model: keyTarget }),
                           onSelect: () =>
                             setConsent({
                               kind: "native",
@@ -571,7 +574,7 @@ export function DecisionsGroup({
                         },
                         {
                           id: `remove-${row.id}`,
-                          label: m.settingsDecisionsRemove({ model: row.name }),
+                          label: m.settingsDecisionsRemove({ model: keyTarget }),
                           onSelect: () => onRemoveDecisionKey(row.id),
                         },
                       ]}

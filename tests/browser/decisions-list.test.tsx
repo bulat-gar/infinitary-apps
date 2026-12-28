@@ -339,4 +339,17 @@ test("Google shows both Gemini Decision versions with keyboard switching 1 -> 2 
     answerer: { kind: "native", id: "gemini" },
     geminiModel: "gemini-decision-1",
   });
+
+  // Google's shared key menu labels Replace and Remove with the shared Google Decisions scope.
+  const menuButton = document.querySelector<HTMLButtonElement>(
+    `[data-decision-provider="gemini"] [aria-label="${m.settingsDecisionsKeyActions({ vendor: "Google" })}"]`,
+  );
+  menuButton?.click();
+  await shown('[role="menuitem"]');
+  expect(
+    [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent),
+  ).toEqual([
+    m.settingsDecisionsReplaceKey({ model: "Google Decisions" }),
+    m.settingsDecisionsRemove({ model: "Google Decisions" }),
+  ]);
 });

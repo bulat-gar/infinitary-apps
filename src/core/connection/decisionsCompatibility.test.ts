@@ -393,6 +393,23 @@ it("strips geminiModel and hides an active Decision 2 pick from views before gem
     expect(older.geminiModel).toBeUndefined();
     expect(older.settings.answerer).toEqual({ kind: "adapted", offering: "auto" });
     expect(older.natives.map((row) => row.id)).toEqual(["jev"]);
+
+    // After Decision 2 -> Auto or Decision 2 -> Jev, an older window still must not
+    // receive a Gemini row that looks like Decision 1 and would silently re-enable Decision 2.
+    for (const answerer of [
+      { kind: "adapted" as const, offering: "auto" },
+      { kind: "native" as const, id: "jev" as const },
+    ]) {
+      const inactiveD2: DecisionsView = {
+        ...decision2Active,
+        settings: { ...decision2Active.settings, answerer },
+      };
+      const olderInactive = decisionsFor(channel, inactiveD2, olderHello) as DecisionsView;
+      expect(beforeVersionSchema.safeParse(olderInactive).success, channel).toBe(true);
+      expect(olderInactive.geminiModel).toBeUndefined();
+      expect(olderInactive.settings.answerer).toEqual(answerer);
+      expect(olderInactive.natives.map((row) => row.id)).toEqual(["jev"]);
+    }
   }
 
   const decision1Active: DecisionsView = {

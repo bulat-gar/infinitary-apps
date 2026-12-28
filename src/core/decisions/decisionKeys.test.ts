@@ -494,10 +494,15 @@ describe("Secrets give place for Gemini Decision 2", () => {
       if (!found || "refused" in found) throw new Error("expected gemini place");
       expect(found.name).toBe("Gemini Decision 2");
       expect(found.details?.map((d) => d.value).join(" ")).toContain("Gemini Decision 2");
+      const keptLabels: string[] = [];
       await found.give({
         value: Buffer.from("AIza-secrets-test-key"),
-        keep: async () => "ref-gemini-1",
+        keep: async (label) => {
+          keptLabels.push(label);
+          return "ref-gemini-1";
+        },
       });
+      expect(keptLabels).toEqual(["Google Decisions key"]);
       expect(seenModels).toEqual(["gemini-decision-2"]);
       expect(isOn).toBe(true);
       expect(settings.getDecisionGeminiModel()).toBe("gemini-decision-2");
