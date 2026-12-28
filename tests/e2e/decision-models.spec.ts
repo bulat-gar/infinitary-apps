@@ -516,9 +516,7 @@ test.describe("the surface", () => {
     await closeSettings(page);
   });
 
-  // Intent: issue #2313 (opt-in Gemini Decision 2) - one Google key serves both
-  // named versions, switching 1 -> 2 -> 1 persists decision-gemini-model apart
-  // from decisions without re-entering the key, and removing clears Google.
+  // Intent: #2313 - one Google key serves both versions, 1 -> 2 -> 1 persists decision-gemini-model apart from decisions.
   test("Google switches Gemini Decision 1 -> 2 -> 1 on one key and stores the version apart from decisions", async () => {
     const { page, userDataDir } = launched;
     const group = await openDecisions(page);
@@ -526,7 +524,6 @@ test.describe("the surface", () => {
     await expect(google).toContainText(
       GEMINI_DECISION_MODELS.map((variant) => variant.name).join(" · "),
     );
-
     await google
       .getByRole("button", { name: m.settingsDecisionsAddKey({ vendor: "Google" }) })
       .click();
@@ -1773,9 +1770,7 @@ test.describe("Gemini Decision 1", () => {
     expect(gemini.seen.slice(before)).toEqual([]);
   });
 
-  // Intent: issue #2313 (opt-in Gemini Decision 2) - choosing Gemini Decision 2
-  // reaches the Decisions endpoint with model=gemini-decision-2 and records its
-  // model id in task_records and usage_events.
+  // Intent: #2313 - choosing Gemini Decision 2 sends model=gemini-decision-2 and records its usage.
   test("explicitly picking Gemini Decision 2 sends gemini-decision-2 and records its usage", async () => {
     const { page, userDataDir } = launched;
     await turnOnGemini();
@@ -1792,8 +1787,7 @@ test.describe("Gemini Decision 1", () => {
     const task = await spawn("Verify Gemini Decision 2 routing");
     const calls = gemini.seen.slice(before);
     expect(calls).toHaveLength(1);
-    const sent = calls[0]?.body as { model: string };
-    expect(sent.model).toBe("gemini-decision-2");
+    expect((calls[0]?.body as { model?: string } | undefined)?.model).toBe("gemini-decision-2");
     expect(shapeOf(task).kind).toBe("chore");
     expect(shapeOf(task).kind_source).toBe("classifier:gemini/gemini-decision-2");
     expect(readUsage(userDataDir)).toContainEqual({
