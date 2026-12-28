@@ -4,10 +4,12 @@ import type {
   DecisionModelId,
   DecisionOffering,
   DecisionProviderLock,
-  DecisionsSettings,
+  DecisionsSetRequest,
   DecisionsView,
+  GeminiDecisionModelId,
 } from "@shared/decisions";
 import {
+  DEFAULT_GEMINI_DECISION_MODEL,
   decisionAnswererFor,
   decisionCatalogOf,
   decisionCheckLine,
@@ -18,6 +20,7 @@ import {
   decisionProviderName,
   decisionProviderPick,
   decisionProvidersOf,
+  GEMINI_DECISION_MODELS,
   offeredDecisionModels,
   providerDecisionConsent,
   providerDecisionLine,
@@ -55,7 +58,7 @@ const LABEL_STYLE = {
 
 /** What the consent dialog is open for, if anything. */
 type Consent =
-  | { kind: "native"; id: DecisionModelId }
+  | { kind: "native"; id: DecisionModelId; geminiModel?: GeminiDecisionModelId }
   | { kind: "provider"; provider: string; model: DecisionOffering }
   | { kind: "use"; use: DecisionUseView };
 
@@ -98,7 +101,7 @@ export function DecisionsGroup({
    */
   liveVoiceGeminiKept?: boolean;
   /** Settles once the home answered, a provider pick's test question included. */
-  onSetDecisions: (decisions: DecisionsSettings) => unknown;
+  onSetDecisions: (decisions: DecisionsSetRequest) => unknown;
   onSetDecisionKey: (id: DecisionModelId, key: string) => Promise<boolean>;
   onRemoveDecisionKey: (id: DecisionModelId) => void;
   onSetDecisionUse: (request: DecisionUseRequest) => void;
@@ -122,7 +125,9 @@ export function DecisionsGroup({
   const [keyState, setKeyState] = useState<"saving" | "refused" | null>(null);
 
   const answerer = decisions.settings.answerer;
-  const write = (next: DecisionsSettings) => onSetDecisions(next);
+  const supportsGeminiVersion = decisions.geminiModel !== undefined;
+  const activeGeminiModel = decisions.geminiModel ?? DEFAULT_GEMINI_DECISION_MODEL;
+  const write = (next: DecisionsSetRequest) => onSetDecisions(next);
   const chooseAdapted = (offering: string) =>
     write({ ...decisions.settings, answerer: { kind: "adapted", offering } });
   /**
@@ -144,9 +149,10 @@ export function DecisionsGroup({
     consentedVersion: decisions.settings.egress[family]?.consentedVersion ?? screen,
   });
 
-  const natives = offeredDecisionModels(decisions.natives).flatMap((row) => {
-    const native = decisions.natives.find((entry) => entry.id === row.id);
+  const natives = offeredDecisionModels(decisions.natives).flatMap((baseRow) => {
+    const native = decisions.natives.find((entry) => entry.id === baseRow.id);
     if (!native) return [];
+    const row = baseRow.id === "gemini" ? decisionModelRow("gemini", activeGeminiModel) : baseRow;
     const chosen = answerer.kind === "native" && answerer.id === row.id;
     return [{ row, native, chosen, state: native.keyStored ? native.state : ("absent" as const) }];
   });
@@ -193,7 +199,10 @@ export function DecisionsGroup({
   const answering =
     answerer.kind === "native"
       ? (() => {
-          const row = decisionModelRow(answerer.id);
+          const row = decisionModelRow(
+            answerer.id,
+            answerer.id === "gemini" ? activeGeminiModel : undefined,
+          );
           return row ? { name: row.name, consent: decisionConsent(row) } : undefined;
         })()
       : pick && pickModel
@@ -298,7 +307,9 @@ export function DecisionsGroup({
   const dialog = () => {
     if (!consent) return null;
     if (consent.kind === "native") {
-      const row = decisionModelRow(consent.id);
+      const targetGeminiModel =
+        consent.id === "gemini" ? (consent.geminiModel ?? activeGeminiModel) : undefined;
+      const row = decisionModelRow(consent.id, targetGeminiModel);
       if (!row) return null;
       return (
         <ConsentDialog
@@ -326,6 +337,9 @@ export function DecisionsGroup({
                   ...decisions.settings,
                   answerer: { kind: "native", id: row.id },
                   egress: { ...decisions.settings.egress, [row.id]: approved(row.id) },
+                  ...(row.id === "gemini" && supportsGeminiVersion && targetGeminiModel
+                    ? { geminiModel: targetGeminiModel }
+                    : {}),
                 });
                 closeConsent();
               },
@@ -546,7 +560,14 @@ export function DecisionsGroup({
                         {
                           id: `replace-${row.id}`,
                           label: m.settingsDecisionsReplaceKey({ model: row.name }),
-                          onSelect: () => setConsent({ kind: "native", id: row.id }),
+                          onSelect: () =>
+                            setConsent({
+                              kind: "native",
+                              id: row.id,
+                              ...(row.id === "gemini" && supportsGeminiVersion
+                                ? { geminiModel: activeGeminiModel }
+                                : {}),
+                            }),
                         },
                         {
                           id: `remove-${row.id}`,
@@ -561,31 +582,73 @@ export function DecisionsGroup({
               data={{ "data-decision-provider": row.id }}
             >
               {native.keyStored ? (
-                <ChoiceRow
-                  checked={entry.chosen}
-                  disabled={busy}
-                  name={row.name}
-                  about={m.settingsDecisionsNativeAbout({ vendor: row.vendor })}
-                  data={{
-                    "data-decision-choice": choice,
-                    ...(landOn === choice ? { "data-decision-land": "" } : {}),
-                  }}
-                  onPick={() => {
-                    if (entry.chosen && entry.state === "ready") return;
-                    if (native.consented) {
-                      write({
-                        ...decisions.settings,
-                        answerer: { kind: "native", id: row.id },
-                        egress: { ...decisions.settings.egress, [row.id]: kept(row.id) },
-                      });
-                      return;
-                    }
-                    setConsent({ kind: "native", id: row.id });
-                  }}
-                />
+                row.id === "gemini" && supportsGeminiVersion ? (
+                  GEMINI_DECISION_MODELS.map((variant) => {
+                    const variantChosen = entry.chosen && activeGeminiModel === variant.model;
+                    return (
+                      <ChoiceRow
+                        key={variant.model}
+                        checked={variantChosen}
+                        disabled={busy}
+                        name={variant.name}
+                        about={m.settingsDecisionsNativeAbout({ vendor: row.vendor })}
+                        data={{
+                          "data-decision-choice": `native-${variant.model}`,
+                          ...(landOn === choice && activeGeminiModel === variant.model
+                            ? { "data-decision-land": "" }
+                            : {}),
+                        }}
+                        onPick={() => {
+                          if (variantChosen && entry.state === "ready") return;
+                          if (native.consented) {
+                            write({
+                              ...decisions.settings,
+                              answerer: { kind: "native", id: "gemini" },
+                              egress: { ...decisions.settings.egress, gemini: kept("gemini") },
+                              geminiModel: variant.model,
+                            });
+                            return;
+                          }
+                          setConsent({
+                            kind: "native",
+                            id: "gemini",
+                            geminiModel: variant.model,
+                          });
+                        }}
+                      />
+                    );
+                  })
+                ) : (
+                  <ChoiceRow
+                    checked={entry.chosen}
+                    disabled={busy}
+                    name={row.name}
+                    about={m.settingsDecisionsNativeAbout({ vendor: row.vendor })}
+                    data={{
+                      "data-decision-choice": choice,
+                      ...(landOn === choice ? { "data-decision-land": "" } : {}),
+                    }}
+                    onPick={() => {
+                      if (entry.chosen && entry.state === "ready") return;
+                      if (native.consented) {
+                        write({
+                          ...decisions.settings,
+                          answerer: { kind: "native", id: row.id },
+                          egress: { ...decisions.settings.egress, [row.id]: kept(row.id) },
+                        });
+                        return;
+                      }
+                      setConsent({ kind: "native", id: row.id });
+                    }}
+                  />
+                )
               ) : (
                 <LockedChoice
-                  names={row.name}
+                  names={
+                    row.id === "gemini" && supportsGeminiVersion
+                      ? GEMINI_DECISION_MODELS.map((variant) => variant.name).join(" · ")
+                      : row.name
+                  }
                   need={m.settingsDecisionsNeedKey({ vendor: row.vendor })}
                   warnings={
                     row.id === "gemini" && liveVoiceGeminiKept
@@ -595,7 +658,14 @@ export function DecisionsGroup({
                   act={{
                     label: m.settingsDecisionsAddKey({ vendor: row.vendor }),
                     data: { "data-decision-unlock": row.id },
-                    onPress: () => setConsent({ kind: "native", id: row.id }),
+                    onPress: () =>
+                      setConsent({
+                        kind: "native",
+                        id: row.id,
+                        ...(row.id === "gemini" && supportsGeminiVersion
+                          ? { geminiModel: activeGeminiModel }
+                          : {}),
+                      }),
                   }}
                   data={{ "data-decision-locked": "no-key" }}
                 />

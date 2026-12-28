@@ -1,4 +1,4 @@
-import { DEFAULT_DECISIONS, type DecisionsSettings, type DecisionsView } from "@shared/decisions";
+import { DEFAULT_DECISIONS, type DecisionsSetRequest, type DecisionsView } from "@shared/decisions";
 import * as m from "@shared/i18n/messages.generated";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
@@ -46,7 +46,7 @@ const CODEX_ONLY: DecisionsView = {
 let bridge: FakeBridge;
 let mount: HTMLDivElement;
 let root: Root;
-let writes: DecisionsSettings[];
+let writes: DecisionsSetRequest[];
 let keys: [string, string][];
 let keySaved: boolean;
 
@@ -282,3 +282,61 @@ test.each([
     expect(says("jev")).toEqual([]);
   },
 );
+
+// Intent: issue #2313 (opt-in Gemini Decision 2) - show both named Google models
+// under one key and one key menu on a current home, support keyboard switching
+// 1 -> 2 -> 1, and hide Decision 2 on an older home that sends no geminiModel.
+test("Google shows both Gemini Decision versions with keyboard switching 1 -> 2 -> 1 on a current home", async () => {
+  draw({ ...CODEX_ONLY, geminiModel: "gemini-decision-1" });
+  await shown("[data-decisions-list]");
+  expect(text('[data-decision-provider="gemini"]')).toContain(
+    "Gemini Decision 1 · Gemini Decision 2",
+  );
+
+  // Older home without geminiModel never offers Decision 2.
+  draw({
+    ...CODEX_ONLY,
+    natives: [
+      native("jev", "Jev", "TypeSafe"),
+      { ...native("gemini", "Gemini Decision 1", "Google", true), state: "ready", consented: true },
+    ],
+  });
+  await shown('[data-decision-choice="native-gemini"]');
+  expect(document.querySelector('[data-decision-choice="native-gemini-decision-2"]')).toBeNull();
+
+  // Current home with key kept shows both radios and one key menu, reachable by keyboard.
+  const readyView: DecisionsView = {
+    ...CODEX_ONLY,
+    geminiModel: "gemini-decision-1",
+    settings: {
+      ...DEFAULT_DECISIONS,
+      answerer: { kind: "native", id: "gemini" },
+      egress: { gemini: { enabled: true, consentedVersion: 2 } },
+    },
+    natives: [
+      native("jev", "Jev", "TypeSafe"),
+      { ...native("gemini", "Gemini Decision 1", "Google", true), state: "ready", consented: true },
+    ],
+  };
+  draw(readyView);
+  const d1 = (await shown('[data-decision-choice="native-gemini-decision-1"]')) as HTMLElement;
+  const d2 = (await shown('[data-decision-choice="native-gemini-decision-2"]')) as HTMLElement;
+  expect(d1.getAttribute("aria-checked")).toBe("true");
+  expect(d2.getAttribute("aria-checked")).toBe("false");
+
+  d2.focus();
+  await userEvent.keyboard("{Enter}");
+  expect(writes[writes.length - 1]).toMatchObject({
+    answerer: { kind: "native", id: "gemini" },
+    geminiModel: "gemini-decision-2",
+  });
+
+  draw({ ...readyView, geminiModel: "gemini-decision-2" });
+  expect(d2.getAttribute("aria-checked")).toBe("true");
+  d1.focus();
+  await userEvent.keyboard("{Enter}");
+  expect(writes[writes.length - 1]).toMatchObject({
+    answerer: { kind: "native", id: "gemini" },
+    geminiModel: "gemini-decision-1",
+  });
+});

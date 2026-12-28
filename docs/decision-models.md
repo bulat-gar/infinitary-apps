@@ -122,8 +122,20 @@ Unsupported categorical-score questions fail explicitly rather than translating 
 The approved TypeSafe input rate remains $0.042 per million as model configuration because Pi's bundled entry lists zero.
 A shared bounded metadata observer retains served-model attribution and reported cost/count presence without parsing answers itself.
 Missing usage remains missing, not measured zero.
-**The Gemini model** (`GeminiDecisionModel`, `src/core/decisions/gemini/geminiClient.ts`) is the second native row: Google's Gemini Decision 1 on the person's own Gemini API key.
-Gemini Decision 1 is not integrated with Pi as a provider: Pi 1.10.0 lists no Google classifier and has no Google decisions call, so the key is not an account under Subscriptions, it serves no crew chat, and this client builds the request and reads the reply itself, under the same four rules as Jev's.
+**The Gemini model** (`GeminiDecisionModel`, `src/core/decisions/gemini/geminiClient.ts`) is the second native row: Google's Gemini Decision 1 and Gemini Decision 2 on the person's own Gemini API key.
+Gemini Decision 1 stays the default version for Google,
+and a person may explicitly choose Gemini Decision 2 (and switch back to Gemini Decision 1) in Settings → Intelligence → Decisions on the same kept key without re-entering it or expanding consent.
+The chosen Google version is stored in `decision-gemini-model`,
+separate from the strict `decisions` row,
+so older builds reading `decisions` keep working;
+omitting `geminiModel` on a write leaves the saved version as it is,
+and an unknown version or one paired with a non-Google choice is rejected.
+Gemini Decision 1 and Gemini Decision 2 are not integrated with Pi as a provider:
+Pi 1.10.0 lists no Google classifier and has no Google decisions call,
+so the key is not an account under Subscriptions,
+it serves no crew chat,
+and this client builds the request and reads the reply itself,
+under the same four rules as Jev's.
 The client is deleted the day Pi ships a Google decisions provider; a Gemini account would then answer decisions through the adapter.
 It posts `{ model, input, questions }` to `https://generativelanguage.googleapis.com/v1beta/decisions` with the key in `x-goog-api-key`; `input` is the question's non-empty facts serialized as one JSON string, because the API takes text rather than an object, and each question is a `choice` with the abstention omitted unless the question explicitly offers it.
 Question ids must match `[A-Za-z0-9_-]{1,64}` and options are 1 to 128 characters, at most 255 a question; anything else fails the call as `invalid-question` or `too-many-options` before a request is made, and a question that is not a choice fails as `unsupported-question`.
@@ -212,9 +224,22 @@ Below the line, every choice shows in the open as one list, laid out like Live v
 
 - **Auto**, your cheapest placed model.
 - **A specific model**, which opens the picker of placed models; it lists the listed models, and a pick binds from the whole signed-in pool, slot or no slot, so every model it offers can answer (naming a model is its own placement, so a premium offering, or one that is not in use, is allowed here as it is everywhere a user names one).
-- **Jev** and **Gemini Decision 1**, each under its maker's name with `key kept`, `key rejected` or `not connected`.
-  Without a key the row says it needs one, kept in Secrets for Decisions (Gemini Decision 1's adds that Live voice's Gemini key, when one is kept, stays apart: each key is spent only through its own broker), and its one button, "Add a TypeSafe key" or "Add a Google key", opens the consent dialog with the three rows, a write-only key field inside it, and one "Turn on".
-  With a key kept, the row picks the model (the dialog first if it was never approved), and the maker's key menu holds "Replace key", which opens the same dialog, and "Remove".
+- **Jev** and **Google (Gemini Decision 1 and Gemini Decision 2)**, each under its maker's name with `key kept`, `key rejected` or `not connected`.
+  Without a key the row says it needs one,
+  kept in Secrets for Decisions (Google's lists both Gemini Decision 1 and Gemini Decision 2 on a home that supports version choice,
+  and adds that Live voice's Gemini key,
+  when one is kept,
+  stays apart:
+  each key is spent only through its own broker),
+  and its one button,
+  "Add a TypeSafe key" or "Add a Google key",
+  opens the consent dialog with the three rows,
+  a write-only key field inside it,
+  and one "Turn on".
+  With a key kept,
+  Google shows both named rows (`Gemini Decision 1` and `Gemini Decision 2`) under one key menu ("Replace key" and "Remove") when the home sends `geminiModel`,
+  and a newer view on an older home offers Gemini Decision 1 alone (`src/shared/contract-changes/gemini-decision-version.md`).
+  Each Google version keeps its own last answer, while key rejection applies to the shared key and "Remove" clears both versions' answers and consent.
   The list offers only the native models the home sends in the view's `natives`, so a newer view on an older home never offers one the home would refuse (`src/shared/contract-changes/gemini-decision-model.md`).
 - **OpenRouter** and **OpenCode Go**, one row each for every decision provider (`DECISION_PROVIDERS`), named with how many decision models its catalog lists.
   A ready one opens its grouped model list ("Decision models from a provider" below).
