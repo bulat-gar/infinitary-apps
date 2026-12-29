@@ -129,13 +129,19 @@ extension PhoneCardPane {
     /// A question is taller than the choices it replaces, so in the face's scroller it opens with its buttons in view.
     /// Keyed to the question's own height, never the card's: a fold opened or a body still growing while the question
     /// waits must not move what the captain reads, and a question on the thread's back must not move the face behind it.
+    /// The card losing room is the one other change that brings it back (PhoneQuestionHold).
     func showsWhole(back: Bool) -> PhoneLaidOut {
-        PhoneLaidOut { if !back { questionLaidOut += 1 } }
+        PhoneLaidOut { if !back { questionMoves += 1 } }
     }
 
     @ViewBuilder func ordinaryChoices(back: Bool) -> some View {
             // INF-2794: every live note's one button, Done or Got it, where a decision's default sits.
             if card.actions.isEmpty, !card.isPast, let noteDone = card.noteDone {
+                if sendsAnswers && unsentPicks > 0 {
+                    Text(PhoneMessages.cardEndedUnsentPicks(count: unsentPicks))
+                        .font(PhoneFont.caption).foregroundStyle(PhoneTheme.secondary).accessibilityIdentifier("card-unsent-picks")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 PhoneChoiceRow {
                     Button { if !endsTypingInstead() { pressNote() } } label: {
                         HStack(spacing: 6) {
@@ -143,10 +149,16 @@ extension PhoneCardPane {
                             if pending == Self.noteDoneID { ProgressView().controlSize(.mini).accessibilityLabel(PhoneMessages.phoneCommonSending()) }
                         }
                     }
-                    .buttonStyle(PhoneChoiceStyle(replyTyping ? .muted : .primary))
+                    .buttonStyle(PhoneChoiceStyle(replyTyping ? .muted : sendsAnswers ? .secondary : .primary))
                     .disabled(host.changing || !session.canChange || !host.cardReady || carry.holds)
                     .accessibilityHint(rest(noteDone.rest))
                     .accessibilityIdentifier("note-done")
+                    if sendsAnswers {
+                        Button { if !endsTypingInstead() { sendReply(answers: true) } } label: { Text(PhoneMessages.cardEndedSendAnswers()) }
+                            .buttonStyle(PhoneChoiceStyle(replyTyping ? .muted : .primary))
+                            .disabled(host.changing || !session.canChange || !host.cardReady)
+                            .accessibilityIdentifier("card-send-answers")
+                    }
                 }
             }
             if !card.isPast, let secrets, let use = secrets.use(card: card.id, answers: host.reading["answers"].list) {
@@ -326,7 +338,7 @@ extension PhoneCardPane {
                     .pastesPhotos(when: !host.changing) { pictures in Task { await pastePhotos(pictures) } }
                     .tabReachesPhotos(photos, $look) { replyFocus = nil }
                 // INF-3746: the message box's own 32-point send circle, in a 44-point touch area.
-                Button(action: sendReply) {
+                Button { sendReply() } label: {
                     Image(systemName: "arrow.up").font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(PhoneTheme.onAccent)
                         .frame(width: 32, height: 32)
@@ -407,7 +419,7 @@ extension PhoneCardPane {
             .foregroundStyle(attention ? PhoneTheme.danger : card.actions.isEmpty || card.isPast ? PhoneTheme.secondary : PhoneTheme.accent)
             .padding(.horizontal, PhoneTheme.space2).padding(.vertical, 4)
             .background(PhoneTheme.background, in: RoundedRectangle(cornerRadius: PhoneTheme.controlRadius))
-            .fixedSize().accessibilityIdentifier("card-kind")
+            .lineLimit(1).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("card-kind")
     }
     var ending: String {
         let end = card.endingForWords

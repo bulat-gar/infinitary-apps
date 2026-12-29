@@ -57,7 +57,13 @@ export function startHomeDecisions(options: {
   baseRuntime: ModelRuntime;
   adapted: Pick<
     AdaptedDecisionModelOptions,
-    "availableModels" | "namedModels" | "capabilityFor" | "quotaModels" | "sessions" | "noteCutOff"
+    | "availableModels"
+    | "namedModels"
+    | "levelsWait"
+    | "capabilityFor"
+    | "quotaModels"
+    | "sessions"
+    | "noteCutOff"
   >;
   /** AccountSelector.selectForSpawn, so the burn is attributable. */
   selectAccount: (
@@ -73,6 +79,7 @@ export function startHomeDecisions(options: {
     homeDir: paths.firstmateHomeDir,
     ...options.adapted,
     selectAccount,
+    managed: (provider) => vault.list(provider).length > 0,
     flagshipAccountId: () => settings.getFirstmateAccount(),
     runtimeFor: (accountId) => vault.runtimeFor(accountId),
     baseRuntime,

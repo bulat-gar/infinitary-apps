@@ -816,10 +816,9 @@ export class DecisionModels {
     const geminiModel = this.geminiModel();
     const refusals = this.options.providers?.refusals.get() ?? {};
     const catalog = this.options.providers?.catalog?.();
-    const pinned =
-      settings.answerer.kind === "adapted" && settings.answerer.offering !== "auto"
-        ? (this.options.pinState?.(settings.answerer.offering) ?? "ready")
-        : undefined;
+    const adapted = settings.answerer.kind === "adapted" ? settings.answerer.offering : undefined;
+    const state = adapted && (this.options.pinState?.(adapted) ?? "ready");
+    const pinned = adapted === "auto" && state !== "held" ? undefined : state;
     return {
       settings,
       geminiModel,

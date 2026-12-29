@@ -136,12 +136,15 @@ export function packagedEntry(appDir = builtAppDir(), devFlavor = false, version
   return entry;
 }
 
-/**
- * A test-only main entry that removes Playwright's
- * `BoundaryEventDispatchTracksNodeRemoval` override (microsoft/playwright#38568)
- * so Chromium dispatches pointer boundary events on node removal as the
- * installed app does.
- */
+/** What Playwright turns off in Chromium that a journey needs as the installed app has it. */
+const SHIPPED_FEATURES = [
+  // Pointer boundary events on node removal (microsoft/playwright#38568).
+  "BoundaryEventDispatchTracksNodeRemoval",
+  // What a site stores inside another site's page, kept apart from its own (microsoft/playwright#32230).
+  "ThirdPartyStoragePartitioning",
+];
+
+/** A test-only main entry that starts Chromium with `SHIPPED_FEATURES` on again. */
 export function shippedChromiumEntry(appDir = builtAppDir()): string {
   const entry = join(scratchDir("infinitary-shipped-chromium-entry-"), "entry.mjs");
   writeFileSync(
@@ -151,7 +154,7 @@ export function shippedChromiumEntry(appDir = builtAppDir()): string {
     const kept = app.commandLine
       .getSwitchValue("disable-features")
       .split(",")
-      .filter((feature) => feature && feature !== "BoundaryEventDispatchTracksNodeRemoval");
+      .filter((feature) => feature && !${JSON.stringify(SHIPPED_FEATURES)}.includes(feature));
     app.commandLine.appendSwitch("disable-features", kept.join(","));
     app.setAppPath(${JSON.stringify(appDir)});
     await import(${JSON.stringify(pathToFileURL(join(appDir, "out/main/index.js")).href)});
@@ -163,8 +166,10 @@ export function shippedChromiumEntry(appDir = builtAppDir()): string {
 /**
  * The app's one-minute tick shortened to two seconds, for a journey that
  * waits on one of its passes - a redelivery after a restart, a check's
- * reread, a placement sweep (docs/architecture.md, "One clock"). A spec
- * spreads it into `env`; a packaged launch ignores it.
+ * reread, a placement sweep (docs/architecture.md, "One clock") - or that
+ * reads the wake a crewmate's plain report sends
+ * (docs/testing/slow-scripted-commands.md). A spec spreads it into `env`; a
+ * packaged launch ignores it.
  */
 export const SHORT_TICK = { INFINITARY_TICK_PERIOD_MS: "2000" };
 
@@ -644,6 +649,7 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
     if (!mockProvider) {
       mockProvider = await startMockProvider({ scenarios: options.scenarios });
     }
+    mockProvider.tellsJobsInTurn(options.env?.INFINITARY_TICK_PERIOD_MS !== undefined);
     seedMockModelCatalog(userDataDir, (options.modelsJson ?? mockModelsJson)(mockProvider.port));
   }
 
