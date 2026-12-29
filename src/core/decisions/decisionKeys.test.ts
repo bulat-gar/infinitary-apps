@@ -490,7 +490,7 @@ describe("Secrets give place for Gemini Decision 2", () => {
           },
         },
       });
-      const found = registeredPlace?.find({ name: "gemini" });
+      const found = await registeredPlace?.find({ name: "gemini" }, { kind: "firstmate" });
       if (!found || "refused" in found) throw new Error("expected gemini place");
       expect(found.name).toBe("Gemini Decision 2");
       expect(found.details?.map((d) => d.value).join(" ")).toContain("Gemini Decision 2");
@@ -509,7 +509,7 @@ describe("Secrets give place for Gemini Decision 2", () => {
       expect(registeredPlace?.holding(["ref-gemini-1"])).toEqual(["Gemini Decision 2"]);
 
       // Replacing through Secrets keeps gemini-decision-2.
-      const replaceFound = registeredPlace?.find({ name: "gemini" });
+      const replaceFound = await registeredPlace?.find({ name: "gemini" }, { kind: "firstmate" });
       if (!replaceFound || "refused" in replaceFound) throw new Error("expected replace place");
       expect(replaceFound.adds).toBe(false);
       expect(replaceFound.replaces).toBe(true);

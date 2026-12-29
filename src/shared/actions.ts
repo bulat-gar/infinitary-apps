@@ -1311,7 +1311,13 @@ const actionLines = {
           : {}),
       };
     },
-    done: (v) => decisionModelDone(v.answerer, v.geminiModel),
+    done: (v) =>
+      decisionModelDone(
+        v.answerer,
+        typeof v.geminiModel === "string"
+          ? geminiDecisionModelIdSchema.parse(v.geminiModel)
+          : undefined,
+      ),
   },
   "refresh-usage": {
     area: "intelligence",

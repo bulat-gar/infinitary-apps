@@ -98,7 +98,7 @@ export function DecisionsGroup({
   error?: string | null;
   /**
    * Whether Live voice keeps a Gemini key. The two keys stay apart, each spent only through its
-   * own broker in Secrets, so Gemini Decision 1's locked row says so (INF-16350's plan).
+   * own broker in Secrets, so the locked Google Decisions row says so (INF-16350's plan).
    */
   liveVoiceGeminiKept?: boolean;
   /** Settles once the home answered, a provider pick's test question included. */
@@ -204,7 +204,9 @@ export function DecisionsGroup({
             answerer.id,
             answerer.id === "gemini" ? activeGeminiModel : undefined,
           );
-          return row ? { name: row.name, consent: decisionConsent(row) } : undefined;
+          return row
+            ? { name: row.name, consent: decisionConsent(row, supportsGeminiVersion) }
+            : undefined;
         })()
       : pick && pickModel
         ? { name: pickModel.name, consent: providerDecisionConsent(pickModel, pick.provider) }
@@ -315,7 +317,7 @@ export function DecisionsGroup({
       return (
         <ConsentDialog
           title={DECISION_USES_WORDS.turnOnNamed(row.name)}
-          facts={rows(decisionConsent(row))}
+          facts={rows(decisionConsent(row, supportsGeminiVersion))}
           act={DECISION_USES_WORDS.turnOn}
           actDisabled={!keyDraft.trim() || keyState === "saving"}
           onClose={closeConsent}
@@ -539,8 +541,7 @@ export function DecisionsGroup({
         {natives.map((entry) => {
           const { row, native } = entry;
           const choice = `native-${row.id}`;
-          const keyTarget =
-            row.id === "gemini" && supportsGeminiVersion ? decisionKeyScopeName(row) : row.name;
+          const keyTarget = decisionKeyScopeName(row, supportsGeminiVersion);
           return (
             <ChoiceProvider
               key={row.id}

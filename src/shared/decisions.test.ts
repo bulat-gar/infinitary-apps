@@ -55,7 +55,7 @@ describe("decision consent wording", () => {
     expect(shared).toBe(
       "Gemini Decision 1 (Google) answers Infinitary's decision questions, like your other models. Questions can include task details, your replies, nearby conversation and code. On a free-tier key, Google may use what is sent to improve its products, and people may read it.",
     );
-    expect(choice).toBe("Turn off any use in the Decisions list, or remove Gemini Decision 1.");
+    expect(choice).toBe("Turn off any use in the Decisions list, or remove Google Decisions.");
     expect(cost).toBe(
       "A free-tier key costs nothing and Google caps it. A billed key pays $0.10 per million input tokens. If Gemini Decision 1 cannot answer, your own models answer instead.",
     );
@@ -189,7 +189,7 @@ describe("the decision models a view offers", () => {
     expect(decisionModelRow("gemini").model).toBe(DEFAULT_GEMINI_DECISION_MODEL);
     const [shared, choice, cost] = decisionConsent(row);
     expect(shared).toContain("Gemini Decision 2 (Google)");
-    expect(choice).toContain("Gemini Decision 2");
+    expect(choice).toContain("remove Google Decisions");
     expect(cost).toContain("$0.10 per million input tokens");
     expect(decisionModelDone({ kind: "native", id: "gemini" }, "gemini-decision-2")).toBe(
       "decision model gemini-decision-2",

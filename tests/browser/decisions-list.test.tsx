@@ -1,4 +1,5 @@
 import { DEFAULT_DECISIONS, type DecisionsSetRequest, type DecisionsView } from "@shared/decisions";
+import { speakLanguage } from "@shared/i18n/load";
 import * as m from "@shared/i18n/messages.generated";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
@@ -353,3 +354,42 @@ test("Google shows both Gemini Decision versions with keyboard switching 1 -> 2 
     m.settingsDecisionsRemove({ model: "Google Decisions" }),
   ]);
 });
+
+// The menu and the approval describe the same key; the answering model still has its own name.
+test.each([
+  ["en", true, "Google Decisions"],
+  ["de", true, "Google-Entscheidungen"],
+  ["en", false, "Gemini Decision 1"],
+  ["de", false, "Gemini Decision 1"],
+] as const)(
+  "the %s approval names the remove target on a version-aware home: %s",
+  async (language, current, target) => {
+    await speakLanguage(language);
+    try {
+      const model = current ? "Gemini Decision 2" : "Gemini Decision 1";
+      draw({
+        ...CODEX_ONLY,
+        ...(current ? { geminiModel: "gemini-decision-2" as const } : {}),
+        natives: [native("gemini", model, "Google", true)],
+      });
+      (
+        await shown(
+          `[data-decision-provider="gemini"] [aria-label="${m.settingsDecisionsKeyActions({ vendor: "Google" })}"]`,
+        )
+      ).click();
+      const replace = await shown('[role="menuitem"]');
+      expect(
+        [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent),
+      ).toEqual([
+        m.settingsDecisionsReplaceKey({ model: target }),
+        m.settingsDecisionsRemove({ model: target }),
+      ]);
+      replace.click();
+      const dialog = await shown('[role="dialog"]');
+      expect(dialog.textContent).toContain(m.settingsDecisionsGoogleChoice({ model: target }));
+      expect(dialog.textContent).toContain(model);
+    } finally {
+      await speakLanguage("en");
+    }
+  },
+);

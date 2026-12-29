@@ -295,7 +295,7 @@ describe("GeminiDecisionModel", () => {
     const at = await ask(modelWith(good("fix", 0.6), { row: row2 }).model);
     expect(at.answers.kind).toMatchObject({ value: "fix", outcome: "answered" });
 
-    const customPriceRow = { ...row2, inputPrice: 0.25 } as DecisionModelCatalogRow;
+    const customPriceRow = { ...row2, inputPrice: 0.25 } as unknown as DecisionModelCatalogRow;
     const priced = await ask(modelWith(good("fix", 0.9, 1_000_000), { row: customPriceRow }).model);
     expect(priced.usage[0]?.usage.cost).toBe(0.25);
 

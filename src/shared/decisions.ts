@@ -292,9 +292,13 @@ export function decisionModelRow(
  * Google's key serves both Gemini Decision 1 and Gemini Decision 2, so key replace/remove
  * and new Secrets entries name the shared Google Decisions key rather than one version.
  */
-export function decisionKeyScopeName(row: Pick<DecisionModelCatalogRow, "id" | "name">): string {
-  // i18n-exempt: vendor and Decisions product name
-  return row.id === "gemini" ? "Google Decisions" : row.name;
+export function decisionKeyScopeName(
+  row: Pick<DecisionModelCatalogRow, "id" | "name">,
+  supportsGeminiVersion = true,
+): string {
+  return row.id === "gemini" && supportsGeminiVersion
+    ? m.settingsDecisionsGoogleKeyScope()
+    : row.name;
 }
 
 /**
@@ -443,14 +447,17 @@ export const DEFAULT_DECISIONS: DecisionsSettings = {
  * every use in the list. It states what Infinitary sends and to whom, and
  * makes no claim on the vendor's behalf about what happens next.
  */
-export function decisionConsent(row: DecisionModelCatalogRow): DecisionConsentText {
+export function decisionConsent(
+  row: DecisionModelCatalogRow,
+  supportsGeminiVersion = true,
+): DecisionConsentText {
   // The app cannot tell a free-tier key from a billed one, so the Shared row
   // warns that a free-tier key lets Google use what is sent.
   if (row.id === "gemini") {
     const words = { model: row.name, vendor: row.vendor, price: decisionPrice(row.inputPrice) };
     return [
       m.settingsDecisionsGoogleShared(words),
-      m.settingsDecisionsGoogleChoice(words),
+      m.settingsDecisionsGoogleChoice({ model: decisionKeyScopeName(row, supportsGeminiVersion) }),
       m.settingsDecisionsGoogleCost(words),
     ];
   }

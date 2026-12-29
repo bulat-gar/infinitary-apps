@@ -9,6 +9,7 @@ import {
   type DecisionUseSwitches,
 } from "@shared/decisionUses";
 import { describe, expect, it, vi } from "vitest";
+import { deferred } from "../../../tests/helpers/deferred";
 import { CLASSIFIER_MAX_OUTPUT_TOKENS } from "../orchestrator/seat";
 import type { SessionSpec } from "../session/session";
 import { type AppDatabase, openInMemoryDatabase } from "../storage/db";
@@ -571,6 +572,58 @@ describe("DecisionModels", () => {
     // Once per key: a standing state the row already carries is not news
     // every time the tick comes round.
     expect(notes).toHaveLength(1);
+  });
+
+  it("ignores Decision 2 rejecting the old Google key after replacement", async () => {
+    let key = STORED_KEY;
+    const held = deferred<DecisionRun>();
+    const decide = vi.fn(() => held.promise);
+    const onNote = vi.fn();
+    let model: "gemini-decision-1" | "gemini-decision-2" = "gemini-decision-2";
+    const settings = settingsPort({
+      ...DEFAULT_DECISIONS,
+      answerer: { kind: "native", id: "gemini" },
+      egress: { gemini: { enabled: true, consentedVersion: DECISION_APPROVAL_VERSION } },
+    });
+    const service = new DecisionModels({
+      settings: {
+        ...settings,
+        getDecisionGeminiModel: () => model,
+        setDecisions: (next, selected) => {
+          settings.setDecisions(next);
+          if (selected !== undefined) model = selected;
+        },
+      },
+      keys: {
+        ...KEY_PORT.keys,
+        model: (row, create) => create(row, key),
+        set: async (_id, next) => {
+          key = next;
+        },
+      },
+      adapted: answering("adapted", false, "left"),
+      createNative: (row, usedKey) => {
+        expect([row.model, usedKey]).toEqual(["gemini-decision-2", STORED_KEY]);
+        return { id: row.id, name: row.name, native: true, decide };
+      },
+      onNote,
+    });
+    const request = service.decide(
+      { purpose: "test", use: "kind" },
+      { facts: {} },
+      { q: QUESTION },
+      new AbortController().signal,
+    );
+    expect(decide).toHaveBeenCalledOnce();
+    await service.setKey("gemini", `${STORED_KEY}-new`);
+    held.resolve({ answers: { q: failedAnswer(QUESTION, "key-rejected", "test") }, usage: [] });
+    await request;
+    expect(service.view().natives.find((row) => row.id === "gemini")?.state).toBe("ready");
+    expect(service.view()).toMatchObject({
+      settings: { answerer: { kind: "native", id: "gemini" } },
+      geminiModel: "gemini-decision-2",
+    });
+    expect(onNote).not.toHaveBeenCalled();
   });
 
   it("a rate limit is transient: the row keeps saying ready", async () => {
