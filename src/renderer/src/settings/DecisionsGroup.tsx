@@ -101,8 +101,8 @@ export function DecisionsGroup({
    * own broker in Secrets, so the locked Google Decisions row says so (INF-16350's plan).
    */
   liveVoiceGeminiKept?: boolean;
-  /** Settles once the home answered, a provider pick's test question included. */
-  onSetDecisions: (decisions: DecisionsSetRequest) => unknown;
+  /** Settles once the home answered; `asks` is a provider's pick, which stands only once its test question was answered. */
+  onSetDecisions: (decisions: DecisionsSetRequest, asks?: boolean) => unknown;
   onSetDecisionKey: (id: DecisionModelId, key: string) => Promise<boolean>;
   onRemoveDecisionKey: (id: DecisionModelId) => void;
   onSetDecisionUse: (request: DecisionUseRequest) => void;
@@ -128,7 +128,7 @@ export function DecisionsGroup({
   const answerer = decisions.settings.answerer;
   const supportsGeminiVersion = decisions.geminiModel !== undefined;
   const activeGeminiModel = decisions.geminiModel ?? DEFAULT_GEMINI_DECISION_MODEL;
-  const write = (next: DecisionsSetRequest) => onSetDecisions(next);
+  const write = (next: DecisionsSetRequest, asks = false) => onSetDecisions(next, asks);
   const chooseAdapted = (offering: string) =>
     write({ ...decisions.settings, answerer: { kind: "adapted", offering } });
   /**
@@ -170,15 +170,19 @@ export function DecisionsGroup({
    * the list stays open, saying what the question came to, until it did.
    */
   const chooseProvider = (provider: string, model: DecisionOffering, justApproved: boolean) => {
-    const saving = write({
-      ...decisions.settings,
-      answerer: decisionAnswererFor(decisions, provider, model.id),
-      egress: {
-        ...decisions.settings.egress,
-        [provider]: justApproved ? approved(provider) : kept(provider),
+    const again = pick?.provider === provider && pick.model === model.id;
+    const saving = write(
+      {
+        ...decisions.settings,
+        answerer: decisionAnswererFor(decisions, provider, model.id),
+        egress: {
+          ...decisions.settings.egress,
+          [provider]: justApproved ? approved(provider) : kept(provider),
+        },
       },
-    });
-    if (pick?.provider === provider && pick.model === model.id) {
+      !again,
+    );
+    if (again) {
       setPickingProvider(null);
       return;
     }
