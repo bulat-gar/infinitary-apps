@@ -288,7 +288,7 @@ test("Google shows both Gemini Decision versions with keyboard switching 1 -> 2 
   draw({ ...CODEX_ONLY, geminiModel: "gemini-decision-1" });
   await shown("[data-decisions-list]");
   expect(text('[data-decision-provider="gemini"]')).toContain(
-    "Gemini Decision 1 · Gemini Decision 2",
+    "Gemini Decision 1\u2003Gemini Decision 2",
   );
 
   // Older home without geminiModel never offers Decision 2.

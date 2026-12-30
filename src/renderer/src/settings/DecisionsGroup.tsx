@@ -32,6 +32,7 @@ import {
   type DecisionUseRequest,
   type DecisionUseView,
 } from "@shared/decisionUses";
+import { FACT_GAP } from "@shared/factGap";
 import * as m from "@shared/i18n/messages.generated";
 import { modelNames } from "@shared/modelDisplayName";
 import type { ModelSlotsView } from "@shared/modelSlots";
@@ -50,10 +51,8 @@ import { SettingError } from "./settingRows";
 const CARD_MAX_ROWS_HEIGHT = 232;
 
 const LABEL_STYLE = {
-  fontSize: "var(--text-xs)",
+  fontSize: "var(--text-sm)",
   fontWeight: 500,
-  letterSpacing: "var(--tracking-label)",
-  textTransform: "uppercase",
   color: "var(--fg-3)",
 } as const;
 
@@ -368,6 +367,7 @@ export function DecisionsGroup({
               mono
               autoComplete="off"
               aria-label={m.settingsDecisionsKeyLabel({ model: row.name })}
+              wordHint
               placeholder={m.settingsDecisionsKeyPlaceholder({ vendor: row.vendor })}
               value={keyDraft}
               disabled={keyState === "saving"}
@@ -533,7 +533,7 @@ export function DecisionsGroup({
                 </span>
                 <span
                   style={{
-                    fontFamily: "var(--font-mono)",
+                    fontFamily: "var(--font-ui)",
                     fontSize: "var(--text-sm)",
                     flex: 1,
                     minWidth: 0,
@@ -657,7 +657,7 @@ export function DecisionsGroup({
                 <LockedChoice
                   names={
                     row.id === "gemini" && supportsGeminiVersion
-                      ? GEMINI_DECISION_MODELS.map((variant) => variant.name).join(" · ")
+                      ? GEMINI_DECISION_MODELS.map((variant) => variant.name).join(FACT_GAP)
                       : row.name
                   }
                   need={m.settingsDecisionsNeedKey({ vendor: row.vendor })}
@@ -905,8 +905,8 @@ function ProviderCheckLine({
     <div
       role="status"
       style={{
-        fontFamily: "var(--font-mono)",
-        fontSize: "var(--text-xs)",
+        fontFamily: "var(--font-ui)",
+        fontSize: "var(--text-sm)",
         color: "var(--fg-2)",
         padding: text ? "0 8px 4px" : 0,
       }}
@@ -1006,7 +1006,7 @@ function DecisionAnswerer({
           ref={lineFit.ref}
           style={{
             lineHeight: "var(--space-5)",
-            fontFamily: "var(--font-mono)",
+            fontFamily: "var(--font-ui)",
             fontSize: "var(--text-sm)",
             color: danger ? "var(--danger)" : "var(--fg-2)",
             whiteSpace: "nowrap",
@@ -1023,8 +1023,8 @@ function DecisionAnswerer({
           <span
             data-decision-last-answer
             style={{
-              fontFamily: "var(--font-mono)",
-              fontSize: "var(--text-xs)",
+              fontFamily: "var(--font-ui)",
+              fontSize: "var(--text-sm)",
               color: "var(--fg-3)",
               overflowWrap: "anywhere",
             }}
